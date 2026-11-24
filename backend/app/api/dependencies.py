@@ -55,7 +55,21 @@ def _build_provider(
     return local
 
 
-def get_provider(settings: Settings = Depends(get_settings)) -> DiagnosticsProvider:
+def get_app_settings(request: Request) -> Settings:
+    """Налаштування беруться з застосунку, а не з глобального кешу.
+
+    Раніше залежності читали `get_settings()` напряму, тому
+    `create_app(settings)` з явними налаштуваннями не впливав на провайдера:
+    у тестах і в кількох застосунках в одному процесі вибирався провайдер
+    зі змінних середовища. Дефект FT-11, виправлено у лабораторній роботі 7.
+    """
+    settings = getattr(request.app.state, "settings", None)
+    return settings if settings is not None else get_settings()
+
+
+def get_provider(
+    settings: Settings = Depends(get_app_settings),
+) -> DiagnosticsProvider:
     return _build_provider(
         settings.provider,
         settings.gemini_api_key,
@@ -66,7 +80,7 @@ def get_provider(settings: Settings = Depends(get_settings)) -> DiagnosticsProvi
 
 def get_diagnostics_service(
     provider: DiagnosticsProvider = Depends(get_provider),
-    settings: Settings = Depends(get_settings),
+    settings: Settings = Depends(get_app_settings),
 ) -> DiagnosticsService:
     return DiagnosticsService(
         provider=provider,

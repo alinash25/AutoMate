@@ -60,10 +60,10 @@ pytest tests -q
 
 | Файл | Тестів | Що перевіряє |
 |---|---|---|
-| `feature/garage/RoomVehicleRepositoryTest.kt`, `GarageViewModelTest.kt` | 7 | перше авто активне, мапінг у домен, перевибір активного після видалення, порожній гараж, оновлення зберігає дату, перемикання авто |
-| `feature/garage/domain/VehicleValidationTest.kt` | 10 | правила форми авто (перенесено з лаб. 4) |
-| `feature/maintenance/MaintenanceViewModelTest.kt` | 5 | стан «немає авто», записи і сума активного авто, перемикання авто, додавання і видалення |
-| `feature/maintenance/domain/MaintenanceDateTest.kt` | 4 | правила дати запису ТО (перенесено з лаб. 4) |
+| `feature/garage/RoomGarageRepositoryTest.kt` | 6 | перше авто активне, мапінг у домен, перевибір активного після видалення, порожній гараж, оновлення зберігає дату, перемикання авто |
+| `feature/garage/domain/VehicleRulesTest.kt` | 7 | правила форми авто (перенесено з лаб. 4) |
+| `feature/maintenance/MaintenanceViewModelTest.kt` | 4 | стан «немає авто», записи і сума активного авто, перемикання авто, додавання і видалення |
+| `feature/maintenance/domain/MaintenanceRulesTest.kt` | 6 | правила форми запису ТО (перенесено з лаб. 4) |
 | `feature/diagnostics/presentation/ActiveVehicleContextTest.kt` | 3 | активне авто доходить до запиту й історії, порожній контекст без авто |
 
 Допоміжні класи: `util/MainDispatcherRule.kt` (підміна `Dispatchers.Main`),
@@ -79,12 +79,12 @@ pytest tests -q
 
 ### Разом
 
-Гараж, журнал ТО і контекст авто (лаб. 4-6): `RoomVehicleRepositoryTest`, `GarageViewModelTest` (3),
-`VehicleValidationTest`, `MaintenanceViewModelTest` (5), `MaintenanceDateTest` (4),
+Гараж, журнал ТО і контекст авто (лаб. 4-6): `RoomGarageRepositoryTest` (6),
+`VehicleRulesTest` (7), `MaintenanceViewModelTest` (4), `MaintenanceRulesTest` (6),
 `ActiveVehicleContextTest` (3), `VehiclePrefillTest` (2), `GarageDaoTest` (2, instrumented).
 
-**Усього тестів: 190** (75 backend + 105 JVM + 10 instrumented).
-180 з них (усі, крім instrumented) виконуються без емулятора, мережі,
+**173 автоматизовані тести**: 75 backend + 91 JVM + 7 instrumented.
+166 з них (усі, крім instrumented) виконуються без емулятора, мережі,
 запущеного backend і API-ключів.
 
 ## Baseline: поведінка до рефакторингу

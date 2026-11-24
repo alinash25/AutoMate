@@ -68,3 +68,18 @@ def test_vehicle_context_is_accepted_and_ignored(client):
 def test_error_body_has_no_stack_trace(client):
     response = client.post("/analyze", json={"code": "X1234"})
     assert "Traceback" not in response.text
+
+
+def test_explicit_settings_select_provider():
+    """create_app(settings) справді визначає провайдера (дефект FT-11)."""
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+    from app.core.config import Settings
+
+    mock_app = create_app(Settings(provider="mock", log_level="WARNING"))
+
+    with TestClient(mock_app) as mock_client:
+        assert mock_client.get("/health").json()["provider"] == "mock"
+        body = mock_client.post("/analyze", json={"code": "P0301"}).json()
+        assert body["source"] == "mock"

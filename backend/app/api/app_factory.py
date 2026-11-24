@@ -19,6 +19,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=settings.app_version,
     )
 
+    # Налаштування доступні залежностям через app.state, тому
+    # create_app(settings) справді визначає провайдера цього застосунку.
+    app.state.settings = settings
+
     app.add_middleware(RequestIdMiddleware)
     register_error_handlers(app)
 
