@@ -1,0 +1,21 @@
+package com.example.automate.di
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.automate.feature.diagnostics.presentation.DiagnosticsViewModel
+import com.example.automate.ui.HistoryViewModel
+
+/**
+ * Фабрики ViewModel: залежності приходять з [AppContainer] і передаються
+ * у конструктор. ViewModel не звертається до контейнера самостійно.
+ */
+fun diagnosticsViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer { DiagnosticsViewModel(container.analyzeObdCodeUseCase) }
+    }
+
+fun historyViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer { HistoryViewModel(container.historyRepository) }
+    }
