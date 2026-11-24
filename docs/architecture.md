@@ -1,8 +1,11 @@
 # Архітектура
 
-Документ описує фактичну структуру коду після лабораторної роботи 5.
-У лабораторній роботі 5 виконано **обидва варіанти**: А (архітектура
-мобільного клієнта) і Б (архітектура backend на FastAPI).
+Документ описує фактичну структуру коду після лабораторної роботи 6.
+
+У лабораторній роботі 5 виконано **обидва варіанти** рефакторингу: А
+(архітектура мобільного клієнта) і Б (архітектура backend на FastAPI).
+У лабораторній роботі 6 поверх цієї структури додано генеративну модель як
+як ще одну реалізацію того самого `DiagnosticsProvider`.
 
 ## До рефакторингу (стан після лаб. 4)
 
@@ -35,11 +38,13 @@ feature/diagnostics/
 ├── presentation/
 │   ├── DiagnosticsScreen.kt      - лише відображення станів
 │   ├── DiagnosticsViewModel.kt   - стан екрана, виклик use case, повтор
-│   └── DiagnosticsUiState.kt     - Idle / Loading / Success / Error
+│   └── DiagnosticsUiState.kt     - Idle / Loading / Success / NoResult / Error
 ├── domain/
 │   ├── model/
 │   │   ├── Diagnosis.kt          - доменна модель результату
 │   │   ├── Severity.kt           - enum замість рядка
+│   │   ├── DiagnosisSource.kt    - джерело розбору замість confidence
+│   │   ├── VehicleContext.kt     - марка, модель, рік
 │   │   └── DiagnosticError.kt    - 8 категорій помилок
 │   ├── repository/
 │   │   ├── DiagnosticsRepository.kt      - інтерфейс джерела розборів
@@ -114,8 +119,14 @@ backend/
 │   │   └── diagnostics_service.py - прикладний сценарій
 │   ├── infrastructure/providers/
 │   │   ├── knowledge_base.py     - довідник кодів
-│   │   ├── local_provider.py     - реальна реалізація
-│   │   └── mock_provider.py      - друга реалізація (success / error / unknown)
+│   │   ├── local_provider.py     - довідник + евристика
+│   │   ├── mock_provider.py      - тестова реалізація (success / error / unknown)
+│   │   ├── fallback_provider.py  - Gemini як основне, довідник як резервне
+│   │   └── gemini/
+│   │       ├── prompt.py         - підготовка даних і схема відповіді
+│   │       ├── client.py         - виклик моделі, єдине місце з SDK
+│   │       ├── parser.py         - перетворення і перевірка результату
+│   │       └── provider.py       - з'єднує три кроки
 │   └── core/
 │       ├── config.py             - Settings з environment variables
 │       └── logging.py
@@ -138,10 +149,13 @@ DiagnosticsService         нормалізація → валідація → a
    │ provider.analyze(code, context)
    ▼
 DiagnosticsProvider (Protocol)
+   ├── FallbackDiagnosticsProvider ──► Gemini, при збої - довідник
+   │      ├── GeminiDiagnosticsProvider ──► prompt → client → parser
+   │      └── LocalKnowledgeBaseProvider
    ├── LocalKnowledgeBaseProvider  ──► довідник, далі евристика
    └── MockDiagnosticsProvider     ──► фіксована відповідь або помилка
    │
-   │ Diagnosis | None | ProviderUnavailableError
+   │ Diagnosis | None | ProviderUnavailableError | ProviderConfigurationError
    ▼
 DiagnosticsService         None → UnknownCodeError, виключення → ProviderUnavailableError
    │
@@ -189,6 +203,10 @@ feature/maintenance/
 | `routes/diagnostics.py` | приймання запиту і повернення response model | не містить бізнес-логіки |
 | `DiagnosticsService` | сценарій, таймаут, категоризація | не знає про HTTP-статуси |
 | `LocalKnowledgeBaseProvider` | розбір коду | не знає, хто його викликає |
+| `gemini/prompt.py` | підготовка даних для моделі | не викликає модель і не розбирає відповідь |
+| `gemini/client.py` | виклик SDK | не формує промпт і не тлумачить результат |
+| `gemini/parser.py` | перевірка і перетворення відповіді | не знає, звідки відповідь прийшла |
+| `FallbackDiagnosticsProvider` | вибір джерела, вимкнення при помилці налаштування | не розбирає коди сам |
 | `error_handlers.py` | доменна помилка → HTTP | не містить сценарію |
 
 ## Заміна реалізації
@@ -197,6 +215,7 @@ feature/maintenance/
 |---|---|---|
 | Mobile: real → fake репозиторій | `AppContainer.USE_FAKE_DIAGNOSTICS` | екрани, ViewModel, use case |
 | Backend: local → mock провайдер | `AUTOMATE_PROVIDER=mock` у `.env` | routes, service, schemas |
+| Backend: довідник → Gemini з fallback | `AUTOMATE_PROVIDER=gemini` + ключ у `.env` | routes, service, schemas, мобільний клієнт |
 | Backend у тестах | `app.dependency_overrides[get_diagnostics_service]` | продакшн-код |
 
 ## Структура запису історії

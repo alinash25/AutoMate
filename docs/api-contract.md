@@ -47,6 +47,7 @@ Base URL локального запуску: `http://localhost:8000`
 | `severity` | string | `low` \| `medium` \| `high` \| `unknown` |
 | `recommendations` | string[] | Що робити водієві |
 | `needs_service` | boolean | Чи потрібен візит до автосервісу |
+| `source` | string | Джерело розбору: `knowledge_base`, `code_structure`, `ai_model`, `mock` |
 | `request_id` | string \| null | Ідентифікатор запиту для звірки з логами |
 
 ```json
@@ -96,6 +97,7 @@ curl -X POST http://localhost:8000/analyze \
 | `severity` | `severity: String?` | `severity: Severity` (enum) |
 | `recommendations` | `recommendations: List<String>?` | `recommendations: List<String>` |
 | `needs_service` | `needs_service: Boolean?` | `needsService: Boolean` |
+| `source` | `source: String?` | `source: DiagnosisSource` (enum) |
 | `request_id` | `request_id: String?` | `requestId: String?` |
 
 Імена полів у DTO збігаються з JSON дослівно (snake_case), тому анотації
@@ -109,7 +111,7 @@ curl -X POST http://localhost:8000/analyze \
 | HTTP / виключення | `DiagnosticError` | Кнопка «Повторити» |
 |---|---|---|
 | 422 | `InvalidCode` | ні |
-| 404 | `UnknownCode` | ні |
+| 404 | `UnknownCode` → стан `NoResult`, а не помилка | ні |
 | 503, 504, 5xx | `ServiceUnavailable` | так |
 | `SocketTimeoutException` | `Timeout` | так |
 | `UnknownHostException`, `ConnectException`, `IOException` | `NoConnection` | так |
@@ -125,8 +127,11 @@ curl -X POST http://localhost:8000/analyze \
 | лаб. 5 | додано `provider` у `/health` | сумісна: клієнт endpoint не викликає |
 | лаб. 5 | додано `request_id` у тіло `/analyze` і заголовок `X-Request-ID` | сумісна: Gson ігнорує невідомі поля, DTO оновлено одночасно |
 | лаб. 5 | додано статуси 503, 504, 500 з тим самим форматом тіла | сумісна: клієнт мапить 5xx у `ServiceUnavailable` |
+| лаб. 6 | додано `source` у тіло `/analyze` | сумісна: невідоме значення мапиться у `DiagnosisSource.UNKNOWN` |
+| лаб. 6 | `brand`, `model`, `year` тепер впливають на результат | контракт не змінився, змінилась поведінка |
 
-Додавання `request_id` зламало тест
-`test_known_code_returns_full_contract`, який перевіряв точний набір полів
-відповіді. Це і є призначення такого тесту: зміну контракту видно відразу.
-Тест оновлено свідомо, разом з DTO на клієнті й цим файлом.
+Додавання `request_id` (лаб. 5) і `source` (лаб. 6) двічі ламало тест
+`test_known_code_returns_full_contract`, який перевіряє точний набір полів
+відповіді. Це і є призначення такого тесту: зміну контракту видно відразу,
+а не після скарги користувача. Обидва рази тест оновлювався свідомо, разом з
+DTO на клієнті й цим файлом.
