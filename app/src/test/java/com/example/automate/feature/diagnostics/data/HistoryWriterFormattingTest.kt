@@ -1,0 +1,49 @@
+package com.example.automate.feature.diagnostics.data
+
+import com.example.automate.feature.diagnostics.data.history.RoomDiagnosticHistoryWriter
+import com.example.automate.feature.diagnostics.domain.model.Diagnosis
+import com.example.automate.feature.diagnostics.domain.model.Severity
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HistoryWriterFormattingTest {
+
+    private val diagnosis = Diagnosis(
+        code = "P0301",
+        problem = "Пропуски запалювання",
+        possibleCauses = listOf("Свічка", "Котушка"),
+        severity = Severity.MEDIUM,
+        recommendations = listOf("Перевірити свічку"),
+        needsService = true,
+    )
+
+    @Test
+    fun `текст для історії містить усі розділи`() {
+        val text = RoomDiagnosticHistoryWriter.formatDetails(diagnosis)
+
+        assertTrue(text.contains("Код: P0301"))
+        assertTrue(text.contains("Проблема: Пропуски запалювання"))
+        assertTrue(text.contains("Серйозність: medium"))
+        assertTrue(text.contains("• Свічка"))
+        assertTrue(text.contains("• Перевірити свічку"))
+        assertTrue(text.contains("Потрібен сервіс: Так"))
+    }
+
+    @Test
+    fun `порожні списки не додають заголовків`() {
+        val text = RoomDiagnosticHistoryWriter.formatDetails(
+            diagnosis.copy(possibleCauses = emptyList(), recommendations = emptyList())
+        )
+
+        assertFalse(text.contains("Можливі причини"))
+        assertFalse(text.contains("Рекомендації"))
+    }
+
+    @Test
+    fun `відсутність потреби у сервісі відображається коректно`() {
+        val text = RoomDiagnosticHistoryWriter.formatDetails(diagnosis.copy(needsService = false))
+
+        assertTrue(text.contains("Потрібен сервіс: Ні"))
+    }
+}
