@@ -3,34 +3,26 @@ package com.example.automate
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.automate.data.SessionHistoryStore
+import com.example.automate.data.SessionRecord
 import com.example.automate.network.AnalyzeRequest
 import com.example.automate.network.AnalyzeResponse
 import com.example.automate.network.RetrofitClient
 import com.example.automate.ui.theme.AutoMateTheme
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +39,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AutoMateScreen() {
     var code by remember { mutableStateOf("") }
-    var state by remember { mutableStateOf<DiagnosisState>(DiagnosisState.Idle) }
+    var result by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    val history by SessionHistoryStore.records.collectAsState()
     val scope = rememberCoroutineScope()
 
     // Один запуск аналізу. Викликається і кнопкою «Проаналізувати», і кнопкою
@@ -98,9 +93,54 @@ fun AutoMateScreen() {
         )
 
         Button(
-            onClick = { analyze() },
-            enabled = state !is DiagnosisState.Loading,
-            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                if (code.isBlank()) {
+                    error = "Введіть OBD-II код"
+                    return@Button
+                }
+
+                scope.launch {
+                    loading = true
+                    error = ""
+                    result = ""
+
+                    try {
+                        val response = RetrofitClient.api.analyze(
+                            AnalyzeRequest(code = code.trim())
+                        )
+
+                        result = buildString {
+                            appendLine("Код: ${response.code}")
+                            appendLine("Проблема: ${response.problem}")
+                            appendLine("Серйозність: ${response.severity}")
+                            appendLine("Можливі причини:")
+                            response.possible_causes.forEach {
+                                appendLine("• $it")
+                            }
+                            appendLine("Рекомендації:")
+                            response.recommendations.forEach {
+                                appendLine("• $it")
+                            }
+                            append("Потрібен сервіс: ${if (response.needs_service) "Так" else "Ні"}")
+                        }
+
+                        // Запис в історію додається лише після успішної відповіді backend.
+                        SessionHistoryStore.add(
+                            code = response.code,
+                            problem = response.problem,
+                            severity = response.severity,
+                            fullResult = result
+                        )
+
+                    } catch (e: Exception) {
+                        error = "Помилка: ${e.javaClass.simpleName}: ${e.message}"
+                    } finally {
+                        loading = false
+                    }
+                }
+            },
+            enabled = !loading,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (state is DiagnosisState.Loading) "Аналіз..." else "Проаналізувати")
         }
@@ -146,6 +186,69 @@ private fun ResultCard(result: AnalyzeResponse) {
             Text(
                 if (result.needs_service) "Потрібен візит до автосервісу"
                 else "Критичного втручання не потребує",
+            )
+        }
+
+        if (history.isNotEmpty()) {
+            HistorySection(
+                records = history,
+                onRecordClick = { record ->
+                    code = record.code
+                    error = ""
+                    result = record.fullResult
+                },
+                onClearClick = { SessionHistoryStore.clear() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistorySection(
+    records: List<SessionRecord>,
+    onRecordClick: (SessionRecord) -> Unit,
+    onClearClick: () -> Unit,
+) {
+    HorizontalDivider()
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Останні запити (${records.size})",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = onClearClick) {
+            Text("Очистити")
+        }
+    }
+
+    records.forEach { record ->
+        HistoryRow(record = record, onClick = { onRecordClick(record) })
+    }
+}
+
+@Composable
+private fun HistoryRow(record: SessionRecord, onClick: () -> Unit) {
+    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = "${record.code} · ${timeFormat.format(Date(record.createdAt))}",
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                text = record.problem,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
