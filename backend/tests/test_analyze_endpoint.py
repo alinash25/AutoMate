@@ -9,6 +9,7 @@ RESPONSE_FIELDS = {
     "severity",
     "recommendations",
     "needs_service",
+    "source",
     "request_id",
 }
 
@@ -29,6 +30,7 @@ def test_known_code_returns_full_contract(client):
     assert body["code"] == "P0301"
     assert body["severity"] == "medium"
     assert body["needs_service"] is True
+    assert body["source"] == "knowledge_base"
     assert len(body["possible_causes"]) >= 1
 
 
@@ -41,7 +43,9 @@ def test_lowercase_code_is_normalised(client):
 def test_unknown_but_valid_code_falls_back_to_heuristic(client):
     response = client.post("/analyze", json={"code": "P0133"})
     assert response.status_code == 200
-    assert response.json()["severity"] == "unknown"
+    body = response.json()
+    assert body["severity"] == "unknown"
+    assert body["source"] == "code_structure"
 
 
 @pytest.mark.parametrize("code", ["", "P030", "X1234", "   ", "P03011"])
