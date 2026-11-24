@@ -1,7 +1,13 @@
 """Реальна реалізація провайдера: локальний довідник + евристика."""
 
 from app.core.logging import get_logger
-from app.domain.models import Diagnosis, ObdCode, Severity, VehicleContext
+from app.domain.models import (
+    Diagnosis,
+    DiagnosisSource,
+    ObdCode,
+    Severity,
+    VehicleContext,
+)
 from app.infrastructure.providers.knowledge_base import (
     KNOWN_ERRORS,
     POWERTRAIN_GROUPS,
@@ -31,6 +37,7 @@ class LocalKnowledgeBaseProvider:
                 severity=known["severity"],
                 recommendations=list(known["recommendations"]),
                 needs_service=known["needs_service"],
+                source=DiagnosisSource.KNOWLEDGE_BASE.value,
             )
 
         return self._analyze_by_structure(code)
@@ -65,4 +72,5 @@ class LocalKnowledgeBaseProvider:
                 "(холодний двигун, навантаження, швидкість)",
             ],
             needs_service=True,
+            source=DiagnosisSource.CODE_STRUCTURE.value,
         )

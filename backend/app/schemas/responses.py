@@ -18,6 +18,10 @@ class AnalyzeResponse(BaseModel):
     severity: str
     recommendations: list[str]
     needs_service: bool
+    source: str = Field(
+        "knowledge_base",
+        description="Джерело розбору: knowledge_base | code_structure | ai_model | mock",
+    )
     request_id: str | None = Field(
         None, description="Ідентифікатор запиту для звірки з логами"
     )
@@ -31,6 +35,7 @@ class AnalyzeResponse(BaseModel):
             severity=diagnosis.severity.value,
             recommendations=diagnosis.recommendations,
             needs_service=diagnosis.needs_service,
+            source=diagnosis.source,
             request_id=request_id,
         )
 

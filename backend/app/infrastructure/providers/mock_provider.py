@@ -5,7 +5,13 @@
 """
 
 from app.domain.errors import ProviderUnavailableError
-from app.domain.models import Diagnosis, ObdCode, Severity, VehicleContext
+from app.domain.models import (
+    Diagnosis,
+    DiagnosisSource,
+    ObdCode,
+    Severity,
+    VehicleContext,
+)
 
 
 class MockDiagnosticsProvider:
@@ -47,4 +53,5 @@ class MockDiagnosticsProvider:
             severity=Severity.MEDIUM,
             recommendations=["Тестова рекомендація"],
             needs_service=True,
+            source=DiagnosisSource.MOCK.value,
         )

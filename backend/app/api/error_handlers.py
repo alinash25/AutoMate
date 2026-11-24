@@ -11,6 +11,7 @@ from app.core.logging import get_logger
 from app.domain.errors import (
     DomainError,
     InvalidCodeError,
+    ProviderConfigurationError,
     ProviderTimeoutError,
     ProviderUnavailableError,
     UnknownCodeError,
@@ -23,6 +24,7 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     InvalidCodeError: 422,
     UnknownCodeError: 404,
     ProviderTimeoutError: 504,
+    ProviderConfigurationError: 503,
     ProviderUnavailableError: 503,
 }
 
