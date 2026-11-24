@@ -12,8 +12,8 @@
 | Частина | Технології | Розташування |
 |---|---|---|
 | Мобільний застосунок | Kotlin, Jetpack Compose, Retrofit, Room, Navigation | `app/` |
-| Backend API | Python, FastAPI, Pydantic | `backend/` |
-| Інтелектуальний компонент | довідник кодів + евристичний розбір структури коду | `backend/ai_service.py` |
+| Backend API | Python, FastAPI, Pydantic | `backend/app/` |
+| Інтелектуальний компонент | довідник кодів + евристичний розбір структури коду | `backend/app/infrastructure/providers/` |
 | Knowledge Base проєкту | документація для контрольованої розробки з coding-агентом | `docs/` |
 
 Потік даних:
@@ -21,6 +21,37 @@
 а після успішної відповіді: `ViewModel → HistoryRepository → Room → Flow → екран історії`.
 
 Екрани: діагностика, історія діагностик, деталі запису.
+
+## Архітектура після лабораторної роботи 5
+
+Виконано **обидва варіанти** рефакторингу:
+
+| Варіант | Що зроблено |
+|---|---|
+| **А, Mobile** | `feature/diagnostics/` поділено на `presentation` / `domain` / `data`; введено `DiagnosticsRepository` і `DiagnosticHistoryWriter` з двома реалізаціями кожен; сценарій виніс у `AnalyzeObdCodeUseCase`; технічні виключення перетворюються на 8 категорій `DiagnosticError`; залежності передаються через `AppContainer`. Контрольне розширення: повтор останнього невдалого запиту. |
+| **Б, FastAPI** | backend поділено на `api` / `schemas` / `domain` / `services` / `infrastructure` / `core`; введено `Protocol DiagnosticsProvider` з реалізаціями `LocalKnowledgeBaseProvider` і `MockDiagnosticsProvider`; доменні помилки централізовано мапляться на HTTP-статуси; конфігурація лише через environment variables. Контрольне розширення: наскрізний `request_id`. |
+
+Схеми «до» і «після», таблиця відповідальності та потоки виклику наведені
+у `docs/architecture.md`.
+
+### Запуск без backend
+
+Щоб показати мобільний сценарій без запущеного сервера, достатньо змінити одну
+константу в composition root:
+
+```kotlin
+// app/src/main/java/com/example/automate/di/AppContainer.kt
+const val USE_FAKE_DIAGNOSTICS = true
+```
+
+Екрани, ViewModel і use case при цьому не змінюються.
+
+### Запуск backend на mock-провайдері
+
+```bash
+AUTOMATE_PROVIDER=mock uvicorn main:app --reload --host 0.0.0.0 --port 8000
+curl http://localhost:8000/health    # "provider": "mock"
+```
 
 ## Knowledge Base
 
@@ -62,7 +93,7 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 
 ```bash
 curl http://localhost:8000/health
-# {"status":"ok","message":"AutoMate backend is running"}
+# {"status":"ok","message":"AutoMate backend is running","provider":"local"}
 ```
 
 Документація API згенерована автоматично: <http://localhost:8000/docs>
@@ -82,15 +113,19 @@ curl http://localhost:8000/health
 ## Тести
 
 ```bash
-# backend - 10 тестів
+# backend - 42 тести, без мережі й без ключів
 cd backend && pip install -r requirements-dev.txt && pytest tests -q
 
-# мобільний застосунок - 26 JVM-тестів
+# мобільний застосунок - 46 JVM-тестів, без емулятора
 ./gradlew testDebugUnitTest
 
 # тести Room - 7 instrumented-тестів, потрібен емулятор або пристрій
 ./gradlew connectedDebugAndroidTest
 ```
+
+Разом 93 тести. Усі, крім instrumented, виконуються без мережі, запущеного
+backend і API-ключів: зовнішні залежності підміняються
+`FakeDiagnosticsRepository` і `MockDiagnosticsProvider`.
 
 Перелік тестів і обов'язкові сценарії перевірки вручну наведені у `docs/testing.md`.
 
@@ -99,7 +134,7 @@ cd backend && pip install -r requirements-dev.txt && pytest tests -q
 ### `GET /health`
 
 ```json
-{ "status": "ok", "message": "AutoMate backend is running" }
+{ "status": "ok", "message": "AutoMate backend is running", "provider": "local" }
 ```
 
 ### `POST /analyze`
@@ -109,6 +144,9 @@ cd backend && pip install -r requirements-dev.txt && pytest tests -q
 ```json
 { "code": "P0301", "brand": "Skoda", "model": "Octavia", "year": 2014 }
 ```
+
+Необов'язковий заголовок `X-Request-ID` повертається у відповіді, що зручно для
+звірки з логами.
 
 Обов'язкове поле лише `code`. Поля `brand`, `model`, `year` опційні і в MVP
 не впливають на результат.
@@ -129,16 +167,23 @@ cd backend && pip install -r requirements-dev.txt && pytest tests -q
     "Перевірити свічку та котушку запалювання першого циліндра",
     "За нестабільної роботи двигуна звернутися до автосервісу"
   ],
-  "needs_service": true
+  "needs_service": true,
+  "request_id": "a1b2c3d4e5f6"
 }
 ```
 
 Помилки:
 
-| Код | Умова | Тіло |
-|---|---|---|
-| 422 | код не відповідає формату `[PCBU]NNNN` | `{"detail":"Некоректний формат OBD-II коду"}` |
-| 404 | код коректний, але не піддається інтерпретації | `{"detail":"Для цього коду поки немає пояснення"}` |
+| Код | Умова |
+|---|---|
+| 422 | код не відповідає формату `[PCBU]NNNN` |
+| 404 | код коректний, але не піддається інтерпретації |
+| 503 | джерело розборів недоступне |
+| 504 | джерело розборів не відповіло вчасно |
+
+Тіло помилки: `{"detail": "<текст для користувача>", "request_id": "…"}`.
+Повний перелік і відповідність категоріям помилок клієнта наведені
+у `docs/api-contract.md`.
 
 Приклади перевірки вручну:
 
@@ -221,9 +266,10 @@ curl -X POST http://localhost:8000/analyze \
   зберігається (підвищений рівень лаб. 4 не обирався).
 - Деталі запису обрізаються до 4000 символів з позначкою про скорочення.
 - Міграції Room не описані, схема має `version = 1`.
-- `DiagnosticsViewModel` одночасно виконує запит до backend, форматування
-  результату і збереження є технічним боргом, запланований до розбору в
-  лабораторній роботі 5 (`docs/known-limitations.md`, D-01).
+- Адреса backend усе ще є константою `AppContainer.BASE_URL`, а не параметром
+  збірки (`docs/known-limitations.md`, D-02).
+- Екрани історії не рефакторені за схемою лабораторної роботи 5: вона
+  охоплює один сценарій (D-13).
 - Backend запускається локально, розгортання у хмару не виконувалось.
 
 ## Структура репозиторію
@@ -235,22 +281,31 @@ AutoMate/
 │       ├── main/java/com/example/automate/
 │       │   ├── AutoMateApplication.kt    # створення бази і репозиторію
 │       │   ├── MainActivity.kt           # хост Compose
+│       │   ├── di/                      # AppContainer, фабрики ViewModel
 │       │   ├── navigation/AutoMateNavHost.kt
+│       │   ├── feature/diagnostics/
+│       │   │   ├── presentation/         # Screen, ViewModel, UiState
+│       │   │   ├── domain/               # model, repository (інтерфейси), usecase
+│       │   │   └── data/                 # remote, mapper, repository, history
 │       │   ├── ui/
-│       │   │   ├── DiagnosticsScreen.kt + DiagnosticsViewModel.kt
 │       │   │   ├── HistoryScreen.kt + HistoryViewModel.kt
 │       │   │   ├── RecordDetailScreen.kt
 │       │   │   └── theme/                # тема Material 3
-│       │   ├── data/
-│       │   │   ├── HistoryRepository.kt
-│       │   │   └── local/                # Entity, DAO, AutoMateDatabase
-│       │   └── network/ApiService.kt     # Retrofit-клієнт і моделі
+│       │   └── data/
+│       │       ├── HistoryRepository.kt
+│       │       └── local/                # Entity, DAO, AutoMateDatabase
 │       ├── test/java/com/example/automate/data/   # JVM-тести на fake DAO
 │       └── androidTest/java/com/example/automate/data/  # тести Room
 ├── backend/
-│   ├── main.py                   # FastAPI: /health, /analyze, валідація
-│   ├── ai_service.py             # інтелектуальний компонент
-│   ├── tests/test_analyze_contract.py
+│   ├── main.py                   # лише create_app()
+│   ├── app/
+│   │   ├── api/                  # routes, dependencies, error_handlers, middleware
+│   │   ├── schemas/              # Pydantic request/response
+│   │   ├── domain/               # models, errors, interfaces
+│   │   ├── services/             # DiagnosticsService
+│   │   ├── infrastructure/providers/  # local, mock, довідник кодів
+│   │   └── core/                 # config, logging
+│   ├── tests/                    # 42 тести
 │   ├── requirements.txt
 │   ├── requirements-dev.txt
 │   └── .env.example

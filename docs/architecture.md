@@ -1,138 +1,205 @@
 # Архітектура
 
-Документ описує фактичну структуру коду після лабораторної роботи 4.
+Документ описує фактичну структуру коду після лабораторної роботи 5.
+У лабораторній роботі 5 виконано **обидва варіанти**: А (архітектура
+мобільного клієнта) і Б (архітектура backend на FastAPI).
 
-## Компоненти
-
-```
-┌─────────────────────────── Android (Kotlin, Compose) ──────────────────────────┐
-│                                                                                │
-│  AutoMateApplication.kt     - service locator: database, historyRepository      │
-│  MainActivity.kt            - хост Compose, передає Application у NavHost       │
-│  navigation/AutoMateNavHost.kt - три маршрути: diagnostics, history, history/{id}│
-│                                                                                │
-│  ui/                                                                           │
-│    DiagnosticsScreen.kt     - поле введення, кнопка, стани, картка результату   │
-│    DiagnosticsViewModel.kt  - стан екрана, запит до backend, запис в історію    │
-│    HistoryScreen.kt         - список записів, порожній стан, діалоги видалення  │
-│    HistoryViewModel.kt      - HistoryUiState (Loading / Empty / Records)        │
-│    RecordDetailScreen.kt    - вхідні дані і повний результат одного запису      │
-│    Formatting.kt            - формат дати, назва рівня серйозності              │
-│                                                                                │
-│  data/                                                                         │
-│    HistoryRepository.kt     - шар між DAO і ViewModel                           │
-│    local/DiagnosticRecordEntity.kt - сутність таблиці diagnostic_records        │
-│    local/DiagnosticRecordDao.kt    - observeAll, findById, insert, delete       │
-│    local/AutoMateDatabase.kt       - RoomDatabase, version = 1                  │
-│                                                                                │
-│  network/ApiService.kt      - Retrofit, моделі JSON, RetrofitClient             │
-│  ui/theme/                  - тема Material 3                                   │
-└────────────────────────────────────┬───────────────────────────────────────────┘
-                                     │ HTTP POST /analyze (JSON)
-                                     ▼
-┌──────────────────────────── Backend (Python, FastAPI) ─────────────────────────┐
-│  main.py       - GET /health, POST /analyze, валідація, моделі Pydantic         │
-│  ai_service.py - analyze_error(): довідник KNOWN_ERRORS, далі евристика         │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-Backend і інтелектуальний компонент у лабораторній роботі 4 не змінювались.
-
-## Гараж і журнал обслуговування (лаб. 4)
+## До рефакторингу (стан після лаб. 4)
 
 ```
-GarageScreen / VehicleFormScreen ─► GarageViewModel ─► GarageRepository ─► VehicleDao ─► vehicles
-                                                            │
-                                                            └─► ActiveVehicleStore (SharedPreferences)
-MaintenanceScreen ─► MaintenanceViewModel ─► MaintenanceRepository ─► MaintenanceRecordDao ─► maintenance_records
-DiagnosticsViewModel ─► (активне авто) ─► AnalyzeRequest(brand, model, year)
+Mobile                                        Backend
+──────                                        ───────
+DiagnosticsScreen                             main.py
+  └─ DiagnosticsViewModel                       ├─ app = FastAPI(...)
+       ├─ RetrofitClient.api.analyze()           ├─ GET /health
+       ├─ buildString { ... }   (форматування)   ├─ POST /analyze
+       ├─ historyRepository.save(...)            │    ├─ re.fullmatch(...)
+       └─ catch (e) -> "Помилка: ${e.class}"     │    ├─ analyze_error(code)
+                                                 │    └─ HTTPException(...)
+AnalyzeResponse (DTO)                            └─ AnalyzeRequest/Response
+  └─ використовується і як модель екрана
+                                               ai_service.py
+                                                 └─ analyze_error()  (виклик напряму)
 ```
 
-Ланцюжок той самий, що й для історії: екран не бачить DAO, ViewModel отримує
-репозиторій з `AutoMateApplication`. Журнал ТО завжди привʼязаний до активного
-авто; перемикання авто в гаражі одразу перемикає журнал (`flatMapLatest`).
+Проблеми: один клас робить усе; зовнішня залежність створюється всередині
+того, хто її використовує; DTO = модель екрана; помилки це довільні рядки;
+для тесту потрібен запущений backend.
 
-## Потік даних основного сценарію
+## Після рефакторингу
+
+### Варіант А: мобільний клієнт
 
 ```
-DiagnosticsScreen            користувач вводить код, натискає «Проаналізувати»
-      │ viewModel.analyze()
-      ▼
-DiagnosticsViewModel         перевірка «поле не порожнє» → loading = true
-      │ RetrofitClient.api.analyze(AnalyzeRequest(code))
-      ▼
-POST /analyze ──► FastAPI ──► analyze_error() ──► JSON
-      │
-      ▼
-DiagnosticsViewModel         формує текст результату
-      │                      ← точка валідності результату
-      │ historyRepository.save(...)        ТІЛЬКИ у гілці успіху
-      ▼
-HistoryRepository ──► DiagnosticRecordDao.insert() ──► SQLite (automate.db)
-      │
-      │ Flow<List<DiagnosticRecordEntity>>
-      ▼
-HistoryViewModel ──► HistoryUiState ──► HistoryScreen (оновлюється автоматично)
+feature/diagnostics/
+├── presentation/
+│   ├── DiagnosticsScreen.kt      - лише відображення станів
+│   ├── DiagnosticsViewModel.kt   - стан екрана, виклик use case, повтор
+│   └── DiagnosticsUiState.kt     - Idle / Loading / Success / Error
+├── domain/
+│   ├── model/
+│   │   ├── Diagnosis.kt          - доменна модель результату
+│   │   ├── Severity.kt           - enum замість рядка
+│   │   └── DiagnosticError.kt    - 8 категорій помилок
+│   ├── repository/
+│   │   ├── DiagnosticsRepository.kt      - інтерфейс джерела розборів
+│   │   └── DiagnosticHistoryWriter.kt    - інтерфейс запису в історію
+│   └── usecase/
+│       └── AnalyzeObdCodeUseCase.kt      - прикладний сценарій
+└── data/
+    ├── remote/
+    │   ├── DiagnosticsApi.kt     - інтерфейс Retrofit
+    │   ├── RetrofitFactory.kt    - створення клієнта, таймаути
+    │   └── dto/                  - AnalyzeRequestDto, AnalyzeResponseDto
+    ├── mapper/
+    │   ├── DiagnosisMapper.kt    - DTO → доменна модель
+    │   └── ErrorMapper.kt        - виключення → категорія помилки
+    ├── repository/
+    │   ├── RemoteDiagnosticsRepository.kt - реальна реалізація (HTTP)
+    │   └── FakeDiagnosticsRepository.kt   - друга реалізація (без мережі)
+    └── history/
+        └── RoomDiagnosticHistoryWriter.kt - адаптер до Room
+
+di/
+├── AppContainer.kt          - composition root
+└── ViewModelFactories.kt    - передача залежностей у конструктори ViewModel
 ```
 
-Точка збереження одна: `DiagnosticsViewModel.analyze()`, у блоці після
-успішного розбору відповіді. У `catch` історія не торкається, тому мережева
-помилка або 422 не створюють запис зі статусом «готово».
+Потік виклику:
+
+```
+DiagnosticsScreen
+   │ viewModel.analyze()
+   ▼
+DiagnosticsViewModel ──────► DiagnosticsUiState.Loading
+   │ analyzeObdCode(code)
+   ▼
+AnalyzeObdCodeUseCase        нормалізація, перевірка «не порожньо»
+   │ repository.analyze(code)
+   ▼
+DiagnosticsRepository (інтерфейс)
+   ├── RemoteDiagnosticsRepository ──► DiagnosticsApi ──► HTTP
+   └── FakeDiagnosticsRepository  ──► відповідь у пам'яті
+   │
+   │ Result<Diagnosis> | Result.failure(DiagnosticError)
+   ▼
+AnalyzeObdCodeUseCase ──► historyWriter.save(diagnosis)   лише при успіху
+   ▼
+DiagnosticsViewModel ──► Success(diagnosis) | Error(category)
+```
+
+Типи Retrofit, OkHttp, Gson і Room не виходять за межі шару `data`:
+`domain` і `presentation` про них не знають.
+
+### Варіант Б: backend на FastAPI
+
+```
+backend/
+├── main.py                       - лише create_app()
+├── app/
+│   ├── api/
+│   │   ├── app_factory.py        - складання застосунку
+│   │   ├── dependencies.py       - composition root HTTP-шару
+│   │   ├── error_handlers.py     - доменна помилка → HTTP-статус
+│   │   ├── middleware.py         - наскрізний request_id
+│   │   └── routes/
+│   │       ├── health.py         - GET /health
+│   │       └── diagnostics.py    - POST /analyze
+│   ├── schemas/                  - Pydantic request/response
+│   ├── domain/
+│   │   ├── models.py             - ObdCode, VehicleContext, Diagnosis, Severity
+│   │   ├── errors.py             - InvalidCode, UnknownCode, ProviderUnavailable, ProviderTimeout
+│   │   └── interfaces.py         - Protocol DiagnosticsProvider
+│   ├── services/
+│   │   └── diagnostics_service.py - прикладний сценарій
+│   ├── infrastructure/providers/
+│   │   ├── knowledge_base.py     - довідник кодів
+│   │   ├── local_provider.py     - реальна реалізація
+│   │   └── mock_provider.py      - друга реалізація (success / error / unknown)
+│   └── core/
+│       ├── config.py             - Settings з environment variables
+│       └── logging.py
+└── tests/                        - 42 тести, без мережі й без ключів
+```
+
+Потік виклику:
+
+```
+POST /analyze
+   │
+   ▼
+RequestIdMiddleware        призначає або приймає X-Request-ID
+   │
+   ▼
+routes/diagnostics.py      приймає AnalyzeRequest, викликає сервіс
+   │ service.analyze(raw_code, context)
+   ▼
+DiagnosticsService         нормалізація → валідація → asyncio.wait_for(timeout)
+   │ provider.analyze(code, context)
+   ▼
+DiagnosticsProvider (Protocol)
+   ├── LocalKnowledgeBaseProvider  ──► довідник, далі евристика
+   └── MockDiagnosticsProvider     ──► фіксована відповідь або помилка
+   │
+   │ Diagnosis | None | ProviderUnavailableError
+   ▼
+DiagnosticsService         None → UnknownCodeError, виключення → ProviderUnavailableError
+   │
+   ▼
+error_handlers.py          InvalidCode→422, UnknownCode→404, Unavailable→503, Timeout→504
+   │
+   ▼
+AnalyzeResponse            + request_id у тілі та заголовку
+```
+
+Конкретний FastAPI існує лише у шарі `api`; сервіс і домен про HTTP не знають.
+
+## Таблиця відповідальності після рефакторингу
+
+| Компонент | Відповідальність | Що НЕ робить |
+|---|---|---|
+| `DiagnosticsScreen` | показ станів, передача дій | не знає про HTTP, DTO, базу |
+| `DiagnosticsViewModel` | стан екрана, повтор, захист від подвійного натискання | не формує запит, не форматує текст для бази |
+| `AnalyzeObdCodeUseCase` | нормалізація, перевірка входу, запис в історію | не знає про Retrofit і Room |
+| `RemoteDiagnosticsRepository` | HTTP-виклик, перехід на доменні типи | не вирішує, що робити з помилкою |
+| `ErrorMapper` / `DiagnosisMapper` | переклад технічних типів у доменні | не містить логіки сценарію |
+| `AppContainer` | створення реалізацій | не містить логіки |
+| `routes/diagnostics.py` | приймання запиту і повернення response model | не містить бізнес-логіки |
+| `DiagnosticsService` | сценарій, таймаут, категоризація | не знає про HTTP-статуси |
+| `LocalKnowledgeBaseProvider` | розбір коду | не знає, хто його викликає |
+| `error_handlers.py` | доменна помилка → HTTP | не містить сценарію |
+
+## Заміна реалізації
+
+| Що замінити | Де змінюється | Що НЕ змінюється |
+|---|---|---|
+| Mobile: real → fake репозиторій | `AppContainer.USE_FAKE_DIAGNOSTICS` | екрани, ViewModel, use case |
+| Backend: local → mock провайдер | `AUTOMATE_PROVIDER=mock` у `.env` | routes, service, schemas |
+| Backend у тестах | `app.dependency_overrides[get_diagnostics_service]` | продакшн-код |
 
 ## Структура запису історії
 
-Таблиця `diagnostic_records`:
+Таблиця `diagnostic_records` лишилась без змін з лабораторної роботи 4.
+Тепер текст для поля `result_details` формує
+`RoomDiagnosticHistoryWriter.formatDetails()`, а не ViewModel.
 
 | Поле | Тип | Призначення |
 |---|---|---|
 | `id` | INTEGER PK autoGenerate | локальний ідентифікатор |
-| `created_at` | INTEGER | час отримання результату, epoch millis |
+| `created_at` | INTEGER | час отримання результату |
 | `code` | TEXT | нормалізований код OBD-II |
-| `input_summary` | TEXT | короткий опис запиту для списку |
-| `result_summary` | TEXT | короткий опис результату для списку |
-| `result_details` | TEXT | повний текст для екрана деталей (до 4000 символів) |
-| `severity` | TEXT | `low` / `medium` / `high` / `unknown` |
-| `needs_service` | INTEGER (boolean) | чи потрібен сервіс |
-| `status` | TEXT | стан обробки, у базовому рівні завжди «готово» |
-
-Принцип: у базі лежить **факт** (що запитали, що отримали, коли), а похідні
-значення обчислюються під час показу. Наприклад, назва рівня серйозності
-українською (`severityLabel()`) не зберігається, бо вона формується в UI, тому
-зміна формулювання не вимагає переписування бази.
-
-## Межі відповідальності (фактичні)
-
-| Компонент | Відповідальність | Відоме змішування |
-|---|---|---|
-| `DiagnosticsScreen` | лише відображення і передача дій у ViewModel | немає |
-| `DiagnosticsViewModel` | стан екрана, виклик HTTP, форматування, запис в історію | виконує роботу трьох шарів |
-| `HistoryScreen` / `HistoryViewModel` | список, порожній стан, видалення | до UI потрапляє сутність Room |
-| `HistoryRepository` | операції зі сховищем, обрізання довгих текстів | немає |
-| `DiagnosticRecordDao` | SQL-запити | немає |
-| `RetrofitClient` | створення HTTP-клієнта | BASE_URL захардкоджено |
-
-Змішування у `DiagnosticsViewModel` і використання сутності Room як моделі
-екрана є усвідомленим технічним боргом, запланований до розбору в
-лабораторній роботі 5.
-
-## Де фізично живуть дані
-
-| Дані | Сховище |
-|---|---|
-| Історія діагностик | Room, таблиця `diagnostic_records` |
-| Автомобілі | Room, таблиця `vehicles` |
-| Журнал ТО і ремонтів | Room, таблиця `maintenance_records` (CASCADE від `vehicles`) |
-| Активне авто | `SharedPreferences` `automate_garage`, ключ `active_vehicle_id` |
-
-
-| Дані | Місце | Видалення |
-|---|---|---|
-| Історія діагностик | `/data/data/com.example.automate/databases/automate.db` | кнопки «Видалити» / «Очистити» в застосунку або видалення даних застосунку в налаштуваннях Android |
-| Введений код | пам'ять ViewModel | зникає при закритті застосунку |
+| `input_summary` | TEXT | короткий опис запиту |
+| `result_summary` | TEXT | короткий опис результату |
+| `result_details` | TEXT | повний текст (до 4000 символів) |
+| `severity` | TEXT | low / medium / high / unknown |
+| `needs_service` | INTEGER | чи потрібен сервіс |
+| `status` | TEXT | стан обробки, завжди «готово» |
 
 ## Адресація backend
 
-| Середовище | Base URL |
-|---|---|
-| Емулятор Android | `http://10.0.2.2:8000/` |
-| Фізичний пристрій | `http://<IP хост-машини>:8000/` |
+| Середовище | Base URL | Де задається |
+|---|---|---|
+| Емулятор Android | `http://10.0.2.2:8000/` | `AppContainer.BASE_URL` |
+| Фізичний пристрій | `http://<IP хост-машини>:8000/` | там само |
+
+Адреса все ще є константою в коді: це борг D-02, запланований на лаб. 7.

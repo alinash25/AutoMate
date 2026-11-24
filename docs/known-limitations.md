@@ -11,8 +11,7 @@
 | L-07 | Запит без мережі не зберігається зі статусом «очікує» | без backend діагностику виконати неможливо | підвищений рівень лаб. 4, не обирався |
 | L-08 | Міграції Room не описані, схема має version = 1 | зміна схеми на вже встановленому застосунку вимагатиме `Migration` або `fallbackToDestructiveMigration()` | при першій зміні схеми |
 | L-09 | `android:allowBackup="true"` | база історії може потрапити у резервну копію Android | лаб. 7 |
-| L-10 | Журнал ТО не рахує, коли наступна заміна | користувач сам стежить за інтервалами | лаб. 7 |
-| L-11 | Пробіг авто оновлюється лише вручну у формі авто | після запису ТО з більшим пробігом поточний пробіг не змінюється | лаб. 7 |
+| L-10 | Контекст автомобіля передається, але backend його не використовує | `brand`, `model`, `year` доходять до провайдера і ігноруються | лаб. 6 |
 
 ### Закриті обмеження
 
@@ -25,25 +24,27 @@
 
 | № | Борг | Де | Чому це проблема |
 |---|---|---|---|
-| D-01 | `DiagnosticsViewModel` виконує роботу мережі, форматування і збереження | `ui/DiagnosticsViewModel.kt` | логіку неможливо протестувати без запущеного backend |
-| D-02 | `BASE_URL` захардкоджено в коді | `network/ApiService.kt` | перехід з емулятора на телефон вимагає правки коду і перезбірки |
-| D-03 | Модель API використовується як модель екрана | `AnalyzeResponse` | зміна поля на backend ламає UI напряму |
-| D-04 | Безпечні повідомлення про помилку винесено у `friendlyError()` | `ui/Formatting.kt` | ВИРІШЕНО в лаб. 4: користувач бачить зрозуміле речення, без назви виключення |
-| D-06 | Результат зберігається в базі як готовий рядок | `HistoryRepository.save()` | структура відповіді втрачається, поля неможливо показати окремо |
-| D-07 | `main.py` містить HTTP-шар, моделі й обробку помилок разом | `backend/main.py` | логіку неможливо перевірити без TestClient |
-| D-08 | `ai_service.py` викликається напряму, без інтерфейсу | `backend/main.py` | неможливо підмінити реалізацію у тестах |
-| D-10 | Сутність Room виходить за межі шару data | `HistoryUiState.Records` | зміна схеми бази зачіпає UI |
-| D-11 | Залежності дістаються через `Application` як service locator | `AutoMateApplication.kt` | ViewModel знає, звідки брати залежності, замість того щоб їх отримувати |
-| D-12 | `HistoryViewModel` створюється окремо для екрана деталей | `navigation/AutoMateNavHost.kt` | `selected` завантажується повторно при кожному вході |
+| D-02 | `BASE_URL` захардкоджено в коді | `di/AppContainer.kt` | перехід з емулятора на телефон вимагає правки коду і перезбірки |
+| D-10 | Сутність Room виходить за межі шару data | `HistoryUiState.Records`, `RecordDetailScreen` | зміна схеми бази зачіпає UI екранів історії |
+| D-13 | Екрани історії не рефакторені за схемою лаб. 5 | `ui/HistoryScreen.kt`, `ui/HistoryViewModel.kt` | свідомо: лабораторна робота 5 охоплює один сценарій |
+| D-14 | `FakeDiagnosticsRepository` лежить у продакшн-коді | `feature/diagnostics/data/repository/` | потрапляє у release-збірку; виправдано тим, що використовується і режимом розробки без backend |
+| D-15 | Немає instrumented-тестів Compose UI | немає | стани екрана перевіряються через ViewModel, а не через реальний рендер |
+| D-16 | `request_id` не показується користувачу | `DiagnosticsScreen` | при зверненні за підтримкою його неможливо продиктувати |
 
 ### Закритий борг
 
 | № | Борг | Коли і чим закрито |
 |---|---|---|
-| D-05 | `SessionHistoryStore` був глобальним `object` | лаб. 4: замінено на `HistoryRepository` з переданим DAO |
-| D-09 | Стан екрана жив у `remember` і губився при повороті | лаб. 4: стан переїхав у `DiagnosticsViewModel` |
-
-Борг D-01 … D-04, D-06 … D-08, D-10, D-11 запланований до розбору в лабораторній роботі 5.
+| D-01 | `DiagnosticsViewModel` виконував роботу мережі, форматування і збереження | лаб. 5: `AnalyzeObdCodeUseCase` + `RemoteDiagnosticsRepository` + `RoomDiagnosticHistoryWriter` |
+| D-03 | Модель API використовувалась як модель екрана | лаб. 5: `AnalyzeResponseDto` → `DiagnosisMapper` → `Diagnosis` |
+| D-04 | Помилки показувались як `e.javaClass.simpleName: e.message` | лаб. 5: 8 категорій `DiagnosticError` з текстами для користувача |
+| D-05 | `SessionHistoryStore` був глобальним `object` | лаб. 4: `HistoryRepository` з переданим DAO |
+| D-06 | Результат зберігався в базі як рядок, сформований у ViewModel | лаб. 5: формат будує `RoomDiagnosticHistoryWriter.formatDetails()` |
+| D-07 | `main.py` містив HTTP-шар, моделі й обробку помилок разом | лаб. 5: `app/api`, `app/schemas`, `app/domain`, `app/services`, `app/core` |
+| D-08 | `ai_service.py` викликався напряму, без інтерфейсу | лаб. 5: `Protocol DiagnosticsProvider` + дві реалізації |
+| D-09 | Стан екрана жив у `remember` і губився при повороті | лаб. 4: стан переїхав у ViewModel |
+| D-11 | Залежності дістались через `Application` як service locator | лаб. 5: `AppContainer` + constructor injection через `viewModelFactory` |
+| D-12 | `HistoryViewModel` створювався окремо для екрана деталей | лаб. 5: ViewModel розділяється через `getBackStackEntry(Routes.HISTORY)` |
 
 ## Ризики
 

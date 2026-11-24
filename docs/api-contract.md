@@ -12,8 +12,12 @@ Base URL локального запуску: `http://localhost:8000`
 **200 OK**
 
 ```json
-{ "status": "ok", "message": "AutoMate backend is running" }
+{ "status": "ok", "message": "AutoMate backend is running", "provider": "local" }
 ```
+
+Поле `provider` показує активну реалізацію джерела розборів (`local` або
+`mock`), і це дає змогу з одного запиту переконатися, що сервер запущено у
+потрібному режимі.
 
 Мобільний застосунок цей endpoint поки не викликає: він використовується для
 ручної перевірки, що backend піднявся.
@@ -43,6 +47,7 @@ Base URL локального запуску: `http://localhost:8000`
 | `severity` | string | `low` \| `medium` \| `high` \| `unknown` |
 | `recommendations` | string[] | Що робити водієві |
 | `needs_service` | boolean | Чи потрібен візит до автосервісу |
+| `request_id` | string \| null | Ідентифікатор запиту для звірки з логами |
 
 ```json
 {
@@ -83,16 +88,45 @@ curl -X POST http://localhost:8000/analyze \
 
 ## Узгодженість з мобільним клієнтом
 
-| Поле відповіді | Поле в `AnalyzeResponse` (Kotlin) |
-|---|---|
-| `code` | `code: String` |
-| `problem` | `problem: String` |
-| `possible_causes` | `possible_causes: List<String>` |
-| `severity` | `severity: String` |
-| `recommendations` | `recommendations: List<String>` |
-| `needs_service` | `needs_service: Boolean` |
+| Поле відповіді | Поле в `AnalyzeResponseDto` (Kotlin) | Поле в `Diagnosis` (domain) |
+|---|---|---|
+| `code` | `code: String?` | `code: String` |
+| `problem` | `problem: String?` | `problem: String` |
+| `possible_causes` | `possible_causes: List<String>?` | `possibleCauses: List<String>` |
+| `severity` | `severity: String?` | `severity: Severity` (enum) |
+| `recommendations` | `recommendations: List<String>?` | `recommendations: List<String>` |
+| `needs_service` | `needs_service: Boolean?` | `needsService: Boolean` |
+| `request_id` | `request_id: String?` | `requestId: String?` |
 
-Імена полів у Kotlin-моделі збігаються з JSON дослівно (snake_case), тому
-анотації `@SerializedName` не потрібні. Будь-яке перейменування поля на backend
-ламає парсинг на клієнті, тому такі зміни вносяться одночасно в обидві частини
-і фіксуються в цьому файлі.
+Імена полів у DTO збігаються з JSON дослівно (snake_case), тому анотації
+`@SerializedName` не потрібні. Усі поля DTO nullable: неповна відповідь
+перетворюється на категорію `DiagnosticError.InvalidResponse`, а не на падіння
+застосунку. Доменна модель `Diagnosis` від формату JSON не залежить, тому
+перейменування поля на backend зачіпає лише `DiagnosisMapper`.
+
+### Відповідність HTTP-статусу і категорії помилки на клієнті
+
+| HTTP / виключення | `DiagnosticError` | Кнопка «Повторити» |
+|---|---|---|
+| 422 | `InvalidCode` | ні |
+| 404 | `UnknownCode` | ні |
+| 503, 504, 5xx | `ServiceUnavailable` | так |
+| `SocketTimeoutException` | `Timeout` | так |
+| `UnknownHostException`, `ConnectException`, `IOException` | `NoConnection` | так |
+| помилка розбору JSON | `InvalidResponse` | так |
+| решта | `Unknown` | так |
+| порожнє поле (без запиту) | `EmptyCode` | ні |
+
+## Історія змін контракту
+
+| Коли | Зміна | Сумісність |
+|---|---|---|
+| лаб. 2 | початковий контракт `/health`, `/analyze` | немає |
+| лаб. 5 | додано `provider` у `/health` | сумісна: клієнт endpoint не викликає |
+| лаб. 5 | додано `request_id` у тіло `/analyze` і заголовок `X-Request-ID` | сумісна: Gson ігнорує невідомі поля, DTO оновлено одночасно |
+| лаб. 5 | додано статуси 503, 504, 500 з тим самим форматом тіла | сумісна: клієнт мапить 5xx у `ServiceUnavailable` |
+
+Додавання `request_id` зламало тест
+`test_known_code_returns_full_contract`, який перевіряв точний набір полів
+відповіді. Це і є призначення такого тесту: зміну контракту видно відразу.
+Тест оновлено свідомо, разом з DTO на клієнті й цим файлом.
