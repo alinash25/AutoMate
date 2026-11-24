@@ -37,6 +37,10 @@ class HistoryViewModel(
 
     fun loadRecord(id: Long) {
         viewModelScope.launch {
+            // Спочатку скидаємо попередній запис: інакше під час завантаження
+            // екран деталей показував дані попередньо відкритого результату
+            // (дефект FT-09, виправлено у лабораторній роботі 7).
+            _selected.value = null
             _selected.value = repository.findById(id)
         }
     }
