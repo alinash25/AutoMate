@@ -13,6 +13,8 @@ data class Diagnosis(
     val severity: Severity,
     val recommendations: List<String>,
     val needsService: Boolean,
+    /** Звідки взявся розбір: довідник, структура коду або модель. */
+    val source: DiagnosisSource = DiagnosisSource.UNKNOWN,
     /** Ідентифікатор запиту для звірки з логами backend; може бути відсутній. */
     val requestId: String? = null,
 )

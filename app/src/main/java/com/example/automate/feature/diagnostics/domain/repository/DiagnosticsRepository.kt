@@ -16,7 +16,7 @@ interface DiagnosticsRepository {
      * Повертає розбір коду або помилку категорії
      * [com.example.automate.feature.diagnostics.domain.model.DiagnosticError].
      *
-     * @param vehicle необов'язковий контекст автомобіля (активне авто з гаража)
+     * @param vehicle необов'язковий контекст автомобіля
      */
     suspend fun analyze(
         code: String,
