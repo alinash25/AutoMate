@@ -224,8 +224,3 @@ AutoMate/
 ├── docs/                         # Knowledge Base проєкту
 └── README.md
 ```
-
-## Android 17
-
-На Android 17 застосунок під час першого запуску просить доступ до локальної
-мережі (`ACCESS_LOCAL_NETWORK`). Без нього backend на ноутбуці недоступний.
