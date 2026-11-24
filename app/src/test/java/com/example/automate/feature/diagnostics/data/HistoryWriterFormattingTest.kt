@@ -4,7 +4,10 @@ import com.example.automate.feature.diagnostics.data.history.RoomDiagnosticHisto
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
 import com.example.automate.feature.diagnostics.domain.model.DiagnosisSource
 import com.example.automate.feature.diagnostics.domain.model.Severity
+import com.example.automate.feature.diagnostics.domain.model.VehicleContext
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -50,6 +53,32 @@ class HistoryWriterFormattingTest {
 
         assertFalse(text.contains("Можливі причини"))
         assertFalse(text.contains("Рекомендації"))
+    }
+
+    @Test
+    fun `контекст автомобіля збирається в один рядок`() {
+        assertEquals(
+            "Skoda Octavia 2014",
+            RoomDiagnosticHistoryWriter.formatVehicle(
+                VehicleContext(brand = "Skoda", model = "Octavia", year = 2014)
+            )
+        )
+    }
+
+    @Test
+    fun `частково заповнений контекст не містить зайвих пробілів`() {
+        assertEquals(
+            "Skoda 2014",
+            RoomDiagnosticHistoryWriter.formatVehicle(
+                VehicleContext(brand = "Skoda", year = 2014)
+            )
+        )
+    }
+
+    @Test
+    fun `порожній контекст автомобіля дає null`() {
+        assertNull(RoomDiagnosticHistoryWriter.formatVehicle(VehicleContext.EMPTY))
+        assertNull(RoomDiagnosticHistoryWriter.formatVehicle(VehicleContext(brand = "  ")))
     }
 
     @Test

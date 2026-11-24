@@ -80,6 +80,17 @@ class AnalyzeObdCodeUseCaseTest {
     }
 
     @Test
+    fun `контекст автомобіля зберігається разом з результатом`() = runTest {
+        val repository = FakeDiagnosticsRepository()
+
+        useCase(repository)("P0301", VehicleContext(brand = "Skoda", year = 2014))
+
+        val vehicle = historyWriter.savedVehicles.single()
+        assertEquals("Skoda", vehicle.brand)
+        assertEquals(2014, vehicle.year)
+    }
+
+    @Test
     fun `без контексту автомобіля надсилається порожній контекст`() = runTest {
         val repository = FakeDiagnosticsRepository()
 

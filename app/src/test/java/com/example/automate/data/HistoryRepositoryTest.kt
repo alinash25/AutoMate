@@ -48,6 +48,31 @@ class HistoryRepositoryTest {
     }
 
     @Test
+    fun `контекст автомобіля зберігається і потрапляє в опис запиту`() = runTest {
+        repository.save(
+            code = "P0301",
+            problem = "Пропуски",
+            severity = "medium",
+            needsService = true,
+            details = "деталі",
+            vehicle = "Skoda Octavia 2014",
+        )
+
+        val record = repository.observeAll().first().single()
+        assertEquals("Skoda Octavia 2014", record.vehicle)
+        assertEquals("Код P0301, Skoda Octavia 2014", record.inputSummary)
+    }
+
+    @Test
+    fun `без контексту автомобіля опис запиту містить лише код`() = runTest {
+        repository.save("P0128", "Термостат", "low", false, "деталі")
+
+        val record = repository.observeAll().first().single()
+        assertNull(record.vehicle)
+        assertEquals("Код P0128", record.inputSummary)
+    }
+
+    @Test
     fun `повторний запит того самого коду створює окремий запис`() = runTest {
         repository.save("P0301", "Пропуски", "medium", true, "перший", createdAt = 1_000L)
         repository.save("P0301", "Пропуски", "medium", true, "другий", createdAt = 2_000L)
