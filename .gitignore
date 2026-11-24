@@ -1,0 +1,30 @@
+# Android / Gradle
+*.iml
+.gradle
+/build
+/captures
+.externalNativeBuild
+.cxx
+/app/build
+local.properties
+local.properties.example.local
+
+# IDE
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.kotlin
+
+# OS
+.DS_Store
+
+# Python backend
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.env
+backend/.pytest_cache/
+*.pyc
