@@ -7,7 +7,6 @@
 .cxx
 /app/build
 local.properties
-local.properties.example.local
 
 # IDE
 /.idea/caches

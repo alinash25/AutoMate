@@ -1,0 +1,12 @@
+# Приклад local.properties. Скопіювати у local.properties і підставити власні шляхи.
+# Реальний local.properties у Git не потрапляє (див. .gitignore).
+
+# Шлях до Android SDK. Android Studio заповнює його автоматично.
+sdk.dir=/Users/<user>/Library/Android/sdk
+
+# Адреса backend, з якою буде зібрано застосунок.
+#   емулятор         -> http://10.0.2.2:8000/
+#   фізичний пристрій -> http://<IP-ноутбука>:8000/   (і той самий IP у
+#                        app/src/main/res/xml/network_security_config.xml)
+# Якщо ключа немає, береться адреса емулятора.
+automate.api.baseUrl=http://10.0.2.2:8000/

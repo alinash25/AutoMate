@@ -1,6 +1,7 @@
 package com.example.automate.di
 
 import android.content.Context
+import com.example.automate.BuildConfig
 import com.example.automate.data.HistoryRepository
 import com.example.automate.data.local.AutoMateDatabase
 import com.example.automate.feature.diagnostics.data.history.RoomDiagnosticHistoryWriter
@@ -41,10 +42,12 @@ class AppContainer(private val context: Context) {
     }
 
     private val diagnosticsRepository: DiagnosticsRepository by lazy {
-        if (USE_FAKE_DIAGNOSTICS) {
+        // Перевірка BuildConfig.DEBUG гарантує, що fake-реалізацію неможливо
+        // активувати у release-збірці навіть помилково.
+        if (BuildConfig.DEBUG && USE_FAKE_DIAGNOSTICS) {
             FakeDiagnosticsRepository()
         } else {
-            RemoteDiagnosticsRepository(RetrofitFactory.createApi(BASE_URL))
+            RemoteDiagnosticsRepository(RetrofitFactory.createApi(BuildConfig.API_BASE_URL))
         }
     }
 
@@ -59,22 +62,8 @@ class AppContainer(private val context: Context) {
         )
     }
 
-    // --- Гараж і журнал ТО: екрани бачать лише інтерфейси ---
-
-    val vehicleRepository: VehicleRepository by lazy {
-        RoomVehicleRepository(database.vehicleDao())
-    }
-
-    val activeVehicleStore: ActiveVehicleStore by lazy { SharedPrefsActiveVehicleStore(context) }
-
-    /** Активне авто одним потоком: його отримує діагностика. */
-    val activeVehicle: Flow<Vehicle?> by lazy {
-        observeActiveVehicle(vehicleRepository, activeVehicleStore)
-    }
-
-    val maintenanceRepository: MaintenanceRepository by lazy {
-        RoomMaintenanceRepository(database.maintenanceRecordDao())
-    }
+    /** Адреса backend, з якою зібрано цю версію. Показується у звітах і логах. */
+    val apiBaseUrl: String get() = BuildConfig.API_BASE_URL
 
     val computeServiceReminders: ComputeServiceRemindersUseCase by lazy {
         ComputeServiceRemindersUseCase()
@@ -90,12 +79,9 @@ class AppContainer(private val context: Context) {
 
     companion object {
         /**
-         * Адреса backend. `10.0.2.2` це localhost хост-машини з емулятора;
-         * для фізичного пристрою замінюється на IP ноутбука в тій самій мережі.
+         * Увімкнути, щоб запустити застосунок без backend (демо, розробка UI).
+         * Діє лише у debug-збірці.
          */
-        const val BASE_URL = "http://10.0.2.2:8000/"
-
-        /** Увімкнути, щоб запустити застосунок без backend (демо, розробка UI). */
         const val USE_FAKE_DIAGNOSTICS = false
     }
 }
