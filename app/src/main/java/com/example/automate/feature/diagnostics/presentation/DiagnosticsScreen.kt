@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
@@ -14,6 +16,7 @@ import com.example.automate.feature.diagnostics.domain.model.DiagnosticError
 import com.example.automate.feature.garage.domain.model.Vehicle
 import com.example.automate.ui.formatMileage
 import com.example.automate.ui.severityLabel
+import com.example.automate.ui.sourceLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +53,14 @@ fun DiagnosticsScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        VehicleSection(
+            state = state,
+            onToggle = viewModel::toggleVehicleSection,
+            onBrandChange = viewModel::onBrandChange,
+            onModelChange = viewModel::onModelChange,
+            onYearChange = viewModel::onYearChange,
+        )
+
         Button(
             onClick = viewModel::analyze,
             enabled = !state.isLoading,
@@ -69,9 +80,14 @@ fun DiagnosticsScreen(
         when (val result = state.result) {
             DiagnosticsUiState.Idle -> Unit
 
-            DiagnosticsUiState.Loading -> CircularProgressIndicator()
+            DiagnosticsUiState.Loading -> LoadingBlock()
 
             is DiagnosticsUiState.Success -> DiagnosisCard(result.diagnosis)
+
+            is DiagnosticsUiState.NoResult -> NoResultBlock(
+                code = result.code,
+                onStartOver = viewModel::clearResult,
+            )
 
             is DiagnosticsUiState.Error -> ErrorBlock(
                 error = result.error,
@@ -81,6 +97,88 @@ fun DiagnosticsScreen(
         }
     }
     }
+}
+
+@Composable
+private fun LoadingBlock() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        CircularProgressIndicator()
+        Text(
+            "Аналізуємо код. Це може зайняти кілька секунд.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+
+@Composable
+private fun VehicleSection(
+    state: DiagnosticsScreenState,
+    onToggle: () -> Unit,
+    onBrandChange: (String) -> Unit,
+    onModelChange: (String) -> Unit,
+    onYearChange: (String) -> Unit,
+) {
+    TextButton(onClick = onToggle, enabled = !state.isLoading) {
+        Text(
+            if (state.vehicleSectionExpanded) {
+                "Прибрати дані автомобіля"
+            } else {
+                "Додати дані автомобіля (необов'язково)"
+            }
+        )
+    }
+
+    if (!state.vehicleSectionExpanded) {
+        if (state.hasVehicleInput) {
+            Text(
+                text = "Враховуємо: ${listOf(state.brand, state.model, state.year)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" ")}",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        return
+    }
+
+    Text(
+        text = "Марка, модель і рік допомагають врахувати відомі особливості " +
+            "саме вашого автомобіля. Інших даних застосунок не передає.",
+        style = MaterialTheme.typography.bodySmall
+    )
+
+    OutlinedTextField(
+        value = state.brand,
+        onValueChange = onBrandChange,
+        label = { Text("Марка") },
+        placeholder = { Text("Skoda") },
+        singleLine = true,
+        enabled = !state.isLoading,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    OutlinedTextField(
+        value = state.model,
+        onValueChange = onModelChange,
+        label = { Text("Модель") },
+        placeholder = { Text("Octavia") },
+        singleLine = true,
+        enabled = !state.isLoading,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    OutlinedTextField(
+        value = state.year,
+        onValueChange = onYearChange,
+        label = { Text("Рік випуску") },
+        placeholder = { Text("2014") },
+        singleLine = true,
+        enabled = !state.isLoading,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
@@ -120,6 +218,41 @@ private fun DiagnosisCard(diagnosis: Diagnosis) {
                 },
                 style = MaterialTheme.typography.bodyMedium
             )
+
+            HorizontalDivider()
+
+            // Джерело показується завжди: воно пояснює, наскільки точним
+            // є розбір, і на нього можна посилатися при зверненні за підтримкою.
+            Text(
+                text = "Джерело розбору: ${sourceLabel(diagnosis.source)}",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoResultBlock(code: String, onStartOver: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Пояснення немає", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Код $code виглядає правильно, але застосунок не може " +
+                    "дати для нього надійного розбору. Це обмеження довідника, " +
+                    "а не ознака того, що з автомобілем усе гаразд.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                text = "Що робити: перевірити код на сканері ще раз або " +
+                    "пройти приладову діагностику в автосервісі.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            TextButton(onClick = onStartOver) {
+                Text("Ввести інший код")
+            }
         }
     }
 }
