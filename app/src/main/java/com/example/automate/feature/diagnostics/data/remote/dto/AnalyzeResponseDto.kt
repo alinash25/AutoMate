@@ -14,5 +14,6 @@ data class AnalyzeResponseDto(
     val severity: String? = null,
     val recommendations: List<String>? = null,
     val needs_service: Boolean? = null,
+    val source: String? = null,
     val request_id: String? = null,
 )

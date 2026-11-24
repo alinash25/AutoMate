@@ -2,6 +2,7 @@ package com.example.automate.feature.diagnostics.data.repository
 
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
 import com.example.automate.feature.diagnostics.domain.model.DiagnosticError
+import com.example.automate.feature.diagnostics.domain.model.DiagnosisSource
 import com.example.automate.feature.diagnostics.domain.model.Severity
 import com.example.automate.feature.diagnostics.domain.model.VehicleContext
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticsRepository
@@ -24,7 +25,10 @@ class FakeDiagnosticsRepository(
     val requestedCodes = mutableListOf<String>()
     val requestedVehicles = mutableListOf<VehicleContext>()
 
-    override suspend fun analyze(code: String, vehicle: VehicleContext): Result<Diagnosis> {
+    override suspend fun analyze(
+        code: String,
+        vehicle: VehicleContext,
+    ): Result<Diagnosis> {
         requestedCodes += code
         requestedVehicles += vehicle
 
@@ -53,6 +57,7 @@ class FakeDiagnosticsRepository(
             "Виключити пропуски запалювання перед заміною каталізатора",
         ),
         needsService = true,
+        source = DiagnosisSource.MOCK,
         requestId = "fake-request",
     )
 }

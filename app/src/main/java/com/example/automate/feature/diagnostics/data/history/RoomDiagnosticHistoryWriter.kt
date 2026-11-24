@@ -2,7 +2,7 @@ package com.example.automate.feature.diagnostics.data.history
 
 import com.example.automate.data.HistoryRepository
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
-import com.example.automate.feature.diagnostics.domain.model.VehicleContext
+import com.example.automate.ui.sourceLabel
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticHistoryWriter
 
 /**
@@ -47,7 +47,8 @@ class RoomDiagnosticHistoryWriter(
                 appendLine("Рекомендації:")
                 diagnosis.recommendations.forEach { appendLine("• $it") }
             }
-            append("Потрібен сервіс: ${if (diagnosis.needsService) "Так" else "Ні"}")
+            appendLine("Потрібен сервіс: ${if (diagnosis.needsService) "Так" else "Ні"}")
+            append("Джерело розбору: ${sourceLabel(diagnosis.source)}")
         }
     }
 }
