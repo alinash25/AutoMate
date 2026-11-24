@@ -48,6 +48,10 @@
 | REQ-42 | Окремий стан «немає придатного результату» | `DiagnosticsUiState.NoResult` |
 | REQ-43 | Дані автомобіля не стираються при помилці й повторі | `DiagnosticsScreenState`, `lastRequest` |
 | REQ-44 | Контрольний набір прикладів відтворюється однією командою | `backend/scripts/evaluate.py` |
+| REQ-45 | Контекст автомобіля зберігається разом з результатом в історії | колонка `vehicle`, `RoomDiagnosticHistoryWriter.formatVehicle()` |
+| REQ-46 | Зміна схеми бази не втрачає історію користувача | `AutoMateDatabase.MIGRATION_1_2` |
+| REQ-47 | Список і екран деталей показують, для якого автомобіля був запит | `ui/HistoryScreen.kt`, `ui/RecordDetailScreen.kt` |
+| REQ-48 | Дефекти ведуться у трекері з серйозністю і способом повторної перевірки | `docs/issues.md`, GitHub Issues |
 
 ## Критерії готовності реалізованих вимог
 

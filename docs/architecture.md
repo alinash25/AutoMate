@@ -221,7 +221,7 @@ feature/maintenance/
 ## Структура запису історії
 
 Таблиця `diagnostic_records` лишилась без змін з лабораторної роботи 4.
-Тепер текст для поля `result_details` формує
+Текст для поля `result_details` формує
 `RoomDiagnosticHistoryWriter.formatDetails()`, а не ViewModel.
 
 | Поле | Тип | Призначення |
@@ -234,7 +234,11 @@ feature/maintenance/
 | `result_details` | TEXT | повний текст (до 4000 символів) |
 | `severity` | TEXT | low / medium / high / unknown |
 | `needs_service` | INTEGER | чи потрібен сервіс |
+| `vehicle` | TEXT \| NULL | марка, модель і рік автомобіля (додано у версії 2) |
 | `status` | TEXT | стан обробки, завжди «готово» |
+
+Міграція з версії 1 на 2 додає колонку `vehicle`; деталі та причини вибору
+міграції замість перестворення бази лежать у `docs/storage.md`.
 
 ## Адресація backend
 
