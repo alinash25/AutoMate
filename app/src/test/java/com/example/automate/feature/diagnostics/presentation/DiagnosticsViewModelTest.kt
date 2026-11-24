@@ -129,6 +129,75 @@ class DiagnosticsViewModelTest {
     }
 
     @Test
+    fun `невідомий код дає окремий стан NoResult, а не помилку`() = runTest(mainDispatcherRule.dispatcher) {
+        val model = viewModel(FakeDiagnosticsRepository(error = DiagnosticError.UnknownCode))
+        model.onCodeChange("P9999")
+
+        model.analyze()
+        advanceUntilIdle()
+
+        val result = model.state.value.result
+        assertTrue(result is DiagnosticsUiState.NoResult)
+        assertEquals("P9999", (result as DiagnosticsUiState.NoResult).code)
+    }
+
+    @Test
+    fun `введений контекст автомобіля йде в запит`() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = FakeDiagnosticsRepository()
+        val model = viewModel(repository)
+        model.onCodeChange("P0301")
+        model.onBrandChange("Skoda")
+        model.onModelChange("Octavia")
+        model.onYearChange("2014")
+
+        model.analyze()
+        advanceUntilIdle()
+
+        val vehicle = repository.requestedVehicles.single()
+        assertEquals("Skoda", vehicle.brand)
+        assertEquals("Octavia", vehicle.model)
+        assertEquals(2014, vehicle.year)
+    }
+
+    @Test
+    fun `у полі року лишаються лише цифри`() {
+        val model = viewModel(FakeDiagnosticsRepository())
+
+        model.onYearChange("20a1b4567")
+
+        assertEquals("2014", model.state.value.year)
+    }
+
+    @Test
+    fun `повтор надсилає той самий контекст автомобіля`() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = FakeDiagnosticsRepository(error = DiagnosticError.NoConnection)
+        val model = viewModel(repository)
+        model.onCodeChange("P0301")
+        model.onBrandChange("Skoda")
+
+        model.analyze()
+        advanceUntilIdle()
+        model.retry()
+        advanceUntilIdle()
+
+        assertEquals(2, repository.requestedVehicles.size)
+        assertEquals("Skoda", repository.requestedVehicles[1].brand)
+    }
+
+    @Test
+    fun `дані автомобіля не стираються після помилки`() = runTest(mainDispatcherRule.dispatcher) {
+        val model = viewModel(FakeDiagnosticsRepository(error = DiagnosticError.Timeout))
+        model.onCodeChange("P0301")
+        model.onBrandChange("Skoda")
+
+        model.analyze()
+        advanceUntilIdle()
+
+        assertEquals("Skoda", model.state.value.brand)
+        assertEquals("P0301", model.state.value.code)
+    }
+
+    @Test
     fun `clearResult повертає екран у початковий стан`() = runTest(mainDispatcherRule.dispatcher) {
         val model = viewModel(FakeDiagnosticsRepository())
         model.onCodeChange("P0301")

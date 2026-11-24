@@ -2,6 +2,7 @@ package com.example.automate.feature.diagnostics.data
 
 import com.example.automate.feature.diagnostics.data.history.RoomDiagnosticHistoryWriter
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
+import com.example.automate.feature.diagnostics.domain.model.DiagnosisSource
 import com.example.automate.feature.diagnostics.domain.model.Severity
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +17,7 @@ class HistoryWriterFormattingTest {
         severity = Severity.MEDIUM,
         recommendations = listOf("Перевірити свічку"),
         needsService = true,
+        source = DiagnosisSource.AI_MODEL,
     )
 
     @Test
@@ -28,6 +30,16 @@ class HistoryWriterFormattingTest {
         assertTrue(text.contains("• Свічка"))
         assertTrue(text.contains("• Перевірити свічку"))
         assertTrue(text.contains("Потрібен сервіс: Так"))
+        assertTrue(text.contains("Джерело розбору: модель Gemini"))
+    }
+
+    @Test
+    fun `джерело з довідника підписується інакше`() {
+        val text = RoomDiagnosticHistoryWriter.formatDetails(
+            diagnosis.copy(source = DiagnosisSource.KNOWLEDGE_BASE)
+        )
+
+        assertTrue(text.contains("Джерело розбору: довідник несправностей"))
     }
 
     @Test

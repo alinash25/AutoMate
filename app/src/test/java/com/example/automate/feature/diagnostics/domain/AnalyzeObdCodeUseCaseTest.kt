@@ -2,6 +2,7 @@ package com.example.automate.feature.diagnostics.domain
 
 import com.example.automate.feature.diagnostics.data.repository.FakeDiagnosticsRepository
 import com.example.automate.feature.diagnostics.domain.model.DiagnosticError
+import com.example.automate.feature.diagnostics.domain.model.VehicleContext
 import com.example.automate.feature.diagnostics.domain.usecase.AnalyzeObdCodeUseCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -65,6 +66,26 @@ class AnalyzeObdCodeUseCaseTest {
         case("P0301")
 
         assertEquals(2, historyWriter.saved.size)
+    }
+
+    @Test
+    fun `контекст автомобіля доходить до репозиторію`() = runTest {
+        val repository = FakeDiagnosticsRepository()
+
+        useCase(repository)("P0301", VehicleContext(brand = "Skoda", model = "Octavia", year = 2014))
+
+        val vehicle = repository.requestedVehicles.single()
+        assertEquals("Skoda", vehicle.brand)
+        assertEquals(2014, vehicle.year)
+    }
+
+    @Test
+    fun `без контексту автомобіля надсилається порожній контекст`() = runTest {
+        val repository = FakeDiagnosticsRepository()
+
+        useCase(repository)("P0301")
+
+        assertTrue(repository.requestedVehicles.single().isEmpty)
     }
 
     @Test
