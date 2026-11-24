@@ -3,6 +3,7 @@ package com.example.automate.feature.diagnostics.data.history
 import com.example.automate.data.HistoryRepository
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
 import com.example.automate.feature.diagnostics.domain.model.DiagnosisSource
+import com.example.automate.feature.diagnostics.domain.model.VehicleContext
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticHistoryWriter
 
 /**
@@ -28,7 +29,7 @@ class RoomDiagnosticHistoryWriter(
 
     companion object {
 
-        /** Марка, модель і рік одним рядком, або null, якщо авто не вибрано. */
+        /** Марка, модель і рік одним рядком, або null, якщо їх не вказали. */
         fun formatVehicle(vehicle: VehicleContext): String? = listOfNotNull(
             vehicle.brand?.takeIf { it.isNotBlank() },
             vehicle.model?.takeIf { it.isNotBlank() },
