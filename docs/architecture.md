@@ -1,75 +1,112 @@
 # Архітектура
 
-Документ описує фактичну структуру коду після лабораторної роботи 3,
-а не концепцію з лабораторної роботи 1.
+Документ описує фактичну структуру коду після лабораторної роботи 4.
 
 ## Компоненти
 
 ```
 ┌─────────────────────────── Android (Kotlin, Compose) ──────────────────────────┐
 │                                                                                │
-│  MainActivity.kt                                                               │
-│    AutoMateScreen()        - поле введення, кнопка, стани UI, картка результату │
-│    HistorySection()        - секція «Останні запити»                           │
-│    HistoryRow()            - рядок історії                                     │
+│  AutoMateApplication.kt     - service locator: database, historyRepository      │
+│  MainActivity.kt            - хост Compose, передає Application у NavHost       │
+│  navigation/AutoMateNavHost.kt - три маршрути: diagnostics, history, history/{id}│
 │                                                                                │
-│  VehicleSection.kt                                                             │
-│    VehicleSection()        - блок «Мій автомобіль»: підпис або форма           │
+│  ui/                                                                           │
+│    DiagnosticsScreen.kt     - поле введення, кнопка, стани, картка результату   │
+│    DiagnosticsViewModel.kt  - стан екрана, запит до backend, запис в історію    │
+│    HistoryScreen.kt         - список записів, порожній стан, діалоги видалення  │
+│    HistoryViewModel.kt      - HistoryUiState (Loading / Empty / Records)        │
+│    RecordDetailScreen.kt    - вхідні дані і повний результат одного запису      │
+│    Formatting.kt            - формат дати, назва рівня серйозності              │
 │                                                                                │
-│  data/SessionHistoryStore.kt                                                   │
-│    object SessionHistoryStore - історія в пам'яті, StateFlow<List<SessionRecord>> │
-│  data/VehicleStore.kt                                                          │
-│    VehicleInfo, VehicleRules - модель авто і перевірка форми                   │
-│    object VehicleStore      - поточне авто, StateFlow<VehicleInfo?>            │
+│  data/                                                                         │
+│    HistoryRepository.kt     - шар між DAO і ViewModel                           │
+│    local/DiagnosticRecordEntity.kt - сутність таблиці diagnostic_records        │
+│    local/DiagnosticRecordDao.kt    - observeAll, findById, insert, delete       │
+│    local/AutoMateDatabase.kt       - RoomDatabase, version = 1                  │
 │                                                                                │
-│  network/ApiService.kt                                                         │
-│    AnalyzeRequest / AnalyzeResponse - моделі JSON                              │
-│    ApiService               - інтерфейс Retrofit                               │
-│    RetrofitClient           - object з BASE_URL і лінивою ініціалізацією        │
-│                                                                                │
-│  ui/theme/                  - тема Material 3                                  │
+│  network/ApiService.kt      - Retrofit, моделі JSON, RetrofitClient             │
+│  ui/theme/                  - тема Material 3                                   │
 └────────────────────────────────────┬───────────────────────────────────────────┘
                                      │ HTTP POST /analyze (JSON)
                                      ▼
 ┌──────────────────────────── Backend (Python, FastAPI) ─────────────────────────┐
-│  main.py                                                                       │
-│    app = FastAPI(...)                                                          │
-│    GET  /health             - перевірка доступності                            │
-│    POST /analyze            - валідація коду + виклик компонента               │
-│    AnalyzeRequest / AnalyzeResponse - моделі Pydantic                          │
-│                                                                                │
-│  ai_service.py                                                                 │
-│    analyze_error(code)      - довідник, далі евристика                         │
-│    KNOWN_ERRORS             - 6 описаних кодів                                 │
-│    _analyze_by_structure()  - розбір за літерою підсистеми та групою           │
+│  main.py       - GET /health, POST /analyze, валідація, моделі Pydantic         │
+│  ai_service.py - analyze_error(): довідник KNOWN_ERRORS, далі евристика         │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Потік даних
+Backend і інтелектуальний компонент у лабораторній роботі 4 не змінювались.
 
-1. `AutoMateScreen` зберігає введений код у локальному стані (`remember`).
-2. Натискання кнопки запускає корутину в `rememberCoroutineScope()`.
-3. Корутина викликає `RetrofitClient.api.analyze(AnalyzeRequest(code, brand, model, year))`;
-   марка, модель і рік беруться з `VehicleStore`, якщо користувач зберіг авто.
-4. Retrofit серіалізує запит у JSON, Gson розбирає відповідь у `AnalyzeResponse`.
-5. `AutoMateScreen` формує з `AnalyzeResponse` один рядок `result` для показу.
-6. Той самий рядок разом з кодом, описом і серйозністю передається у
-   `SessionHistoryStore.add(...)`.
-7. `SessionHistoryStore` публікує новий список через `StateFlow`; секція історії
-   перемальовується автоматично завдяки `collectAsState()`.
+## Потік даних основного сценарію
+
+```
+DiagnosticsScreen            користувач вводить код, натискає «Проаналізувати»
+      │ viewModel.analyze()
+      ▼
+DiagnosticsViewModel         перевірка «поле не порожнє» → loading = true
+      │ RetrofitClient.api.analyze(AnalyzeRequest(code))
+      ▼
+POST /analyze ──► FastAPI ──► analyze_error() ──► JSON
+      │
+      ▼
+DiagnosticsViewModel         формує текст результату
+      │                      ← точка валідності результату
+      │ historyRepository.save(...)        ТІЛЬКИ у гілці успіху
+      ▼
+HistoryRepository ──► DiagnosticRecordDao.insert() ──► SQLite (automate.db)
+      │
+      │ Flow<List<DiagnosticRecordEntity>>
+      ▼
+HistoryViewModel ──► HistoryUiState ──► HistoryScreen (оновлюється автоматично)
+```
+
+Точка збереження одна: `DiagnosticsViewModel.analyze()`, у блоці після
+успішного розбору відповіді. У `catch` історія не торкається, тому мережева
+помилка або 422 не створюють запис зі статусом «готово».
+
+## Структура запису історії
+
+Таблиця `diagnostic_records`:
+
+| Поле | Тип | Призначення |
+|---|---|---|
+| `id` | INTEGER PK autoGenerate | локальний ідентифікатор |
+| `created_at` | INTEGER | час отримання результату, epoch millis |
+| `code` | TEXT | нормалізований код OBD-II |
+| `input_summary` | TEXT | короткий опис запиту для списку |
+| `result_summary` | TEXT | короткий опис результату для списку |
+| `result_details` | TEXT | повний текст для екрана деталей (до 4000 символів) |
+| `severity` | TEXT | `low` / `medium` / `high` / `unknown` |
+| `needs_service` | INTEGER (boolean) | чи потрібен сервіс |
+| `status` | TEXT | стан обробки, у базовому рівні завжди «готово» |
+
+Принцип: у базі лежить **факт** (що запитали, що отримали, коли), а похідні
+значення обчислюються під час показу. Наприклад, назва рівня серйозності
+українською (`severityLabel()`) не зберігається, бо вона формується в UI, тому
+зміна формулювання не вимагає переписування бази.
 
 ## Межі відповідальності (фактичні)
 
 | Компонент | Відповідальність | Відоме змішування |
 |---|---|---|
-| `AutoMateScreen` | UI, стан екрана, виклик API, форматування результату | виконує роботу трьох шарів одночасно |
-| `SessionHistoryStore` | зберігання історії в пам'яті | немає |
-| `RetrofitClient` | створення HTTP-клієнта | BASE_URL захардкоджено в коді |
-| `main.py` | HTTP-шар, валідація | містить і моделі, і логіку обробки помилок |
-| `ai_service.py` | інтелектуальна обробка коду | немає |
+| `DiagnosticsScreen` | лише відображення і передача дій у ViewModel | немає |
+| `DiagnosticsViewModel` | стан екрана, виклик HTTP, форматування, запис в історію | виконує роботу трьох шарів |
+| `HistoryScreen` / `HistoryViewModel` | список, порожній стан, видалення | до UI потрапляє сутність Room |
+| `HistoryRepository` | операції зі сховищем, обрізання довгих текстів | немає |
+| `DiagnosticRecordDao` | SQL-запити | немає |
+| `RetrofitClient` | створення HTTP-клієнта | BASE_URL захардкоджено |
 
-Змішування відповідальності в `AutoMateScreen` і `main.py` є усвідомленим технічним
-боргом MVP; він розбирається в лабораторній роботі 5.
+Змішування у `DiagnosticsViewModel` і використання сутності Room як моделі
+екрана є усвідомленим технічним боргом, запланований до розбору в
+лабораторній роботі 5.
+
+## Де фізично живуть дані
+
+| Дані | Місце | Видалення |
+|---|---|---|
+| Історія діагностик | `/data/data/com.example.automate/databases/automate.db` | кнопки «Видалити» / «Очистити» в застосунку або видалення даних застосунку в налаштуваннях Android |
+| Введений код | пам'ять ViewModel | зникає при закритті застосунку |
 
 ## Адресація backend
 
@@ -77,6 +114,3 @@
 |---|---|
 | Емулятор Android | `http://10.0.2.2:8000/` |
 | Фізичний пристрій | `http://<IP хост-машини>:8000/` |
-
-`10.0.2.2` це адреса, за якою емулятор бачить `localhost` хост-машини.
-Для HTTP без TLS у манифесті встановлено `android:usesCleartextTraffic="true"`.
