@@ -2,8 +2,7 @@ package com.example.automate.feature.diagnostics.data.history
 
 import com.example.automate.data.HistoryRepository
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
-import com.example.automate.feature.diagnostics.domain.model.VehicleContext
-import com.example.automate.ui.sourceLabel
+import com.example.automate.feature.diagnostics.domain.model.DiagnosisSource
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticHistoryWriter
 
 /**
@@ -49,7 +48,22 @@ class RoomDiagnosticHistoryWriter(
                 diagnosis.recommendations.forEach { appendLine("• $it") }
             }
             appendLine("Потрібен сервіс: ${if (diagnosis.needsService) "Так" else "Ні"}")
-            append("Джерело розбору: ${sourceLabel(diagnosis.source)}")
+            append("Джерело розбору: ${storedSourceLabel(diagnosis.source)}")
+        }
+
+        /**
+         * Назва джерела для збереженого тексту.
+         *
+         * Свідомо не використовує `sourceLabel()` з шару UI: шар data не має
+         * залежати від presentation, а текст у базі не повинен змінюватися
+         * разом з формулюваннями на екрані.
+         */
+        private fun storedSourceLabel(source: DiagnosisSource): String = when (source) {
+            DiagnosisSource.KNOWLEDGE_BASE -> "довідник несправностей"
+            DiagnosisSource.CODE_STRUCTURE -> "структура коду"
+            DiagnosisSource.AI_MODEL -> "модель Gemini"
+            DiagnosisSource.MOCK -> "тестове джерело"
+            DiagnosisSource.UNKNOWN -> "не вказано"
         }
     }
 }
