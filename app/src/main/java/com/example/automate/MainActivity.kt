@@ -12,10 +12,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         requestLocalNetworkIfNeeded()
-        val application = applicationContext as AutoMateApplication
+        val container = (application as AutoMateApplication).container
         setContent {
             AutoMateTheme {
-                AutoMateNavHost(application = application)
+                AutoMateNavHost(container = container)
             }
         }
     }

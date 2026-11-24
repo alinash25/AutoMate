@@ -1,11 +1,7 @@
 package com.example.automate.ui
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.automate.AutoMateApplication
 import com.example.automate.data.HistoryRepository
 import com.example.automate.data.local.DiagnosticRecordEntity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,12 +47,5 @@ class HistoryViewModel(
 
     fun clearAll() {
         viewModelScope.launch { repository.clear() }
-    }
-
-    companion object {
-        fun factory(application: AutoMateApplication): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer { HistoryViewModel(application.historyRepository) }
-            }
     }
 }

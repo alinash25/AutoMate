@@ -13,25 +13,18 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.automate.AutoMateApplication
-import com.example.automate.ui.DiagnosticsScreen
-import com.example.automate.ui.DiagnosticsViewModel
-import com.example.automate.ui.GarageScreen
-import com.example.automate.ui.GarageViewModel
-import com.example.automate.ui.MaintenanceScreen
-import com.example.automate.ui.MaintenanceViewModel
-import com.example.automate.ui.VehicleFormScreen
+import com.example.automate.di.AppContainer
+import com.example.automate.di.diagnosticsViewModelFactory
+import com.example.automate.di.historyViewModelFactory
+import com.example.automate.feature.diagnostics.presentation.DiagnosticsScreen
+import com.example.automate.feature.diagnostics.presentation.DiagnosticsViewModel
 import com.example.automate.ui.HistoryScreen
 import com.example.automate.ui.HistoryViewModel
 import com.example.automate.ui.RecordDetailScreen
@@ -57,7 +50,7 @@ object Routes {
 }
 
 @Composable
-fun AutoMateNavHost(application: AutoMateApplication) {
+fun AutoMateNavHost(container: AppContainer) {
     val navController = rememberNavController()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -95,7 +88,7 @@ fun AutoMateNavHost(application: AutoMateApplication) {
 
         composable(Routes.DIAGNOSTICS) {
             val viewModel: DiagnosticsViewModel = viewModel(
-                factory = DiagnosticsViewModel.factory(application)
+                factory = diagnosticsViewModelFactory(container)
             )
             DiagnosticsScreen(
                 viewModel = viewModel,
@@ -140,7 +133,7 @@ fun AutoMateNavHost(application: AutoMateApplication) {
 
         composable(Routes.HISTORY) {
             val viewModel: HistoryViewModel = viewModel(
-                factory = HistoryViewModel.factory(application)
+                factory = historyViewModelFactory(container)
             )
             HistoryScreen(
                 viewModel = viewModel,
@@ -154,9 +147,17 @@ fun AutoMateNavHost(application: AutoMateApplication) {
             arguments = listOf(navArgument("recordId") { type = NavType.LongType })
         ) { entry ->
             val recordId = entry.arguments?.getLong("recordId") ?: 0L
+
+            // ViewModel розділяється з екраном історії: запис не читається
+            // повторно і список не підписується двічі.
+            val historyEntry = remember(entry) {
+                navController.getBackStackEntry(Routes.HISTORY)
+            }
             val viewModel: HistoryViewModel = viewModel(
-                factory = HistoryViewModel.factory(application)
+                viewModelStoreOwner = historyEntry,
+                factory = historyViewModelFactory(container)
             )
+
             RecordDetailScreen(
                 recordId = recordId,
                 viewModel = viewModel,
