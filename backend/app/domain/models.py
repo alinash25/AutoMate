@@ -58,6 +58,15 @@ class VehicleContext:
         return self.brand is None and self.model is None and self.year is None
 
 
+class DiagnosisSource(str, Enum):
+    """Звідки взявся розбір; показується користувачу замість confidence."""
+
+    KNOWLEDGE_BASE = "knowledge_base"
+    CODE_STRUCTURE = "code_structure"
+    AI_MODEL = "ai_model"
+    MOCK = "mock"
+
+
 @dataclass(frozen=True)
 class Diagnosis:
     """Результат розбору коду."""
@@ -68,3 +77,4 @@ class Diagnosis:
     severity: Severity = Severity.UNKNOWN
     recommendations: list[str] = field(default_factory=list)
     needs_service: bool = True
+    source: str = DiagnosisSource.KNOWLEDGE_BASE.value

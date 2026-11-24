@@ -158,12 +158,12 @@ AnalyzeResponse            + request_id у тілі та заголовку
 
 ```
 feature/garage/
-├── domain/model/Vehicle.kt            Vehicle, FuelType, VehicleValidation
-├── domain/repository/VehicleRepository.kt   VehicleRepository, ActiveVehicleStore
-├── data/RoomVehicleRepository.kt       Room + SharedPrefsActiveVehicleStore
+├── domain/model/Vehicle.kt            Vehicle, VehicleInfo, FuelKind, VehicleRules
+├── domain/repository/GarageRepository.kt   GarageRepository, ActiveVehicleIdStore
+├── data/RoomGarageRepository.kt       Room + SharedPrefsActiveVehicleStore
 └── presentation/                      GarageScreen, VehicleFormScreen, GarageViewModel
 feature/maintenance/
-├── domain/model/MaintenanceType.kt    MaintenanceType, MaintenanceRecord, MaintenanceDate
+├── domain/model/MaintenanceRecord.kt  MaintenanceRecord, MaintenanceKind, MaintenanceRules
 ├── domain/repository/MaintenanceRepository.kt
 ├── data/RoomMaintenanceRepository.kt
 └── presentation/                      MaintenanceScreen, MaintenanceViewModel
@@ -185,7 +185,7 @@ feature/maintenance/
 | `ErrorMapper` / `DiagnosisMapper` | переклад технічних типів у доменні | не містить логіки сценарію |
 | `AppContainer` | створення реалізацій | не містить логіки |
 | `GarageViewModel` / `MaintenanceViewModel` | стан екранів гаража і журналу | не знають про Room і SharedPreferences |
-| `RoomVehicleRepository` | сутність ↔ домен, вибір активного авто | не знає про екрани |
+| `RoomGarageRepository` | сутність ↔ домен, вибір активного авто | не знає про екрани |
 | `routes/diagnostics.py` | приймання запиту і повернення response model | не містить бізнес-логіки |
 | `DiagnosticsService` | сценарій, таймаут, категоризація | не знає про HTTP-статуси |
 | `LocalKnowledgeBaseProvider` | розбір коду | не знає, хто його викликає |

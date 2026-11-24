@@ -116,14 +116,14 @@ curl http://localhost:8000/health
 # backend - 42 тести, без мережі й без ключів
 cd backend && pip install -r requirements-dev.txt && pytest tests -q
 
-# мобільний застосунок - JVM-тестів: 77, без емулятора
+# мобільний застосунок - 76 JVM-тестів, без емулятора
 ./gradlew testDebugUnitTest
 
-# тести бази - instrumented: 7, потрібен емулятор або пристрій
+# тести Room - 7 instrumented-тестів, потрібен емулятор або пристрій
 ./gradlew connectedDebugAndroidTest
 ```
 
-Усього тестів: 126. Усі, крім instrumented, виконуються без мережі, запущеного
+Разом 125 тестів. Усі, крім instrumented, виконуються без мережі, запущеного
 backend і API-ключів: зовнішні залежності підміняються
 `FakeDiagnosticsRepository`, fake DAO гаража і `MockDiagnosticsProvider`.
 
@@ -316,8 +316,3 @@ AutoMate/
 ├── docs/                         # Knowledge Base проєкту
 └── README.md
 ```
-
-## Android 17
-
-На Android 17 застосунок під час першого запуску просить доступ до локальної
-мережі (`ACCESS_LOCAL_NETWORK`). Без нього backend на ноутбуці недоступний.
