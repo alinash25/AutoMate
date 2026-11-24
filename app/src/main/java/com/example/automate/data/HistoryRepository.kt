@@ -35,11 +35,12 @@ class HistoryRepository(private val dao: DiagnosticRecordDao) {
         val record = DiagnosticRecordEntity(
             createdAt = createdAt,
             code = code,
-            inputSummary = if (vehicle == null) "Код $code" else "Код $code · $vehicle",
+            inputSummary = buildInputSummary(code, vehicle),
             resultSummary = problem,
             resultDetails = truncateDetails(details),
             severity = severity,
             needsService = needsService,
+            vehicle = vehicle,
         )
         return dao.insert(record)
     }
@@ -52,6 +53,10 @@ class HistoryRepository(private val dao: DiagnosticRecordDao) {
 
     companion object {
         private const val TRUNCATION_NOTE = "\n\n[текст результату скорочено]"
+
+        /** Короткий опис запиту для списку: код і, за наявності, автомобіль. */
+        fun buildInputSummary(code: String, vehicle: String?): String =
+            if (vehicle.isNullOrBlank()) "Код $code" else "Код $code, $vehicle"
 
         fun truncateDetails(details: String): String {
             val limit = DiagnosticRecordEntity.MAX_DETAILS_LENGTH

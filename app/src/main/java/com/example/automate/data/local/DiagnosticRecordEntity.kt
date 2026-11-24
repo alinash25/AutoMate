@@ -43,6 +43,12 @@ data class DiagnosticRecordEntity(
     @ColumnInfo(name = "needs_service")
     val needsService: Boolean,
 
+    /**
+     * Марка, модель і рік автомобіля у вигляді одного рядка, або null,
+     * якщо користувач їх не вказував. Колонка додана у версії схеми 2.
+     */
+    val vehicle: String? = null,
+
     /** Стан обробки. У базовому рівні завжди [STATUS_READY]. */
     val status: String = STATUS_READY,
 ) {
