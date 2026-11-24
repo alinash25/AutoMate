@@ -14,8 +14,27 @@
 | Мобільний застосунок | Kotlin, Jetpack Compose, Retrofit | `app/` |
 | Backend API | Python, FastAPI, Pydantic | `backend/` |
 | Інтелектуальний компонент | довідник кодів + евристичний розбір структури коду | `backend/ai_service.py` |
+| Knowledge Base проєкту | документація для контрольованої розробки з coding-агентом | `docs/` |
 
 Потік даних: `Compose UI → Retrofit → POST /analyze → FastAPI → analyze_error() → JSON → UI`.
+
+## Knowledge Base
+
+Документація проєкту живе в `docs/` і описує **фактичний стан коду**, а не задум.
+Перед будь-якою зміною coding-агент читає `docs/ai-instructions.md`.
+
+| Файл | Про що |
+|---|---|
+| `docs/project-overview.md` | проблема, користувач, основний сценарій, межі MVP |
+| `docs/requirements.md` | реалізовані вимоги, критерії готовності, незавершені функції |
+| `docs/architecture.md` | фактична структура коду і потік даних |
+| `docs/api-contract.md` | endpoints, моделі, помилки, узгодженість з клієнтом |
+| `docs/ai-component.md` | призначення, формат даних, обмеження, fallback |
+| `docs/testing.md` | команди запуску тестів і обов'язкові сценарії |
+| `docs/known-limitations.md` | обмеження, технічний борг, ризики |
+| `docs/decisions.md` | прийняті технічні рішення (ADR) і причини |
+| `docs/ai-instructions.md` | правила роботи coding-агента з репозиторієм |
+| `docs/vibe-coding/` | два плани однакової задачі, порівняння, збережені prompts |
 
 ## Вимоги до середовища
 
@@ -54,6 +73,18 @@ curl http://localhost:8000/health
 
 Для роботи по HTTP без TLS у `AndroidManifest.xml` встановлено
 `android:usesCleartextTraffic="true"`, і це допустимо лише для локальної розробки.
+
+## Тести
+
+```bash
+# backend
+cd backend && pip install -r requirements-dev.txt && pytest tests -q
+
+# мобільний застосунок
+./gradlew testDebugUnitTest
+```
+
+Перелік тестів і обов'язкові сценарії перевірки вручну наведені у `docs/testing.md`.
 
 ## API
 
@@ -134,29 +165,49 @@ curl -X POST http://localhost:8000/analyze \
 Такий підхід дає осмислений результат навіть для кодів, яких немає у довіднику, і при
 цьому ніколи не вигадує конкретну причину несправності.
 
+## Історія запитів
+
+Кожна успішна відповідь backend додається до історії поточної сесії і показується
+у секції «Останні запити» під результатом. Натискання на запис повертає той самий
+результат без нового запиту до backend.
+
+Історія зберігається **лише в пам'яті процесу**: після закриття застосунку вона
+зникає. Постійне збереження на пристрої це задача лабораторної роботи 4
+(причина такого рішення описана у `docs/decisions.md`, ADR-06).
+
+Невдалі спроби в історію не потрапляють: запис створюється тільки у гілці
+успішної відповіді (ADR-07).
+
 ## Обмеження поточної версії
 
+- Історія живе в пам'яті процесу і не переживає перезапуск застосунку.
 - Довідник містить 6 кодів; решта кодів обробляється узагальнено.
 - Марка, модель і рік автомобіля передаються, але не впливають на результат.
-- Історія запитів не зберігається: після закриття застосунку результат втрачається.
-- Застосунок має один екран без навігації.
-- Логіку сценарію покрито модульними тестами (`DiagnosticsLogicTest`); UI перевірявся вручну.
+- Застосунок має один екран без навігації; історія це секція головного екрана.
+- Логіка мережі й форматування живе безпосередньо в `@Composable`, і це технічний
+  борг, запланований до розбору в лабораторній роботі 5 (`docs/known-limitations.md`).
 - Backend запускається локально, розгортання у хмару не виконувалось.
 
 ## Структура репозиторію
 
 ```
 AutoMate/
-├── app/                         # Android-застосунок (Kotlin, Compose)
-│   └── src/main/java/com/example/automate/
-│       ├── MainActivity.kt      # єдиний екран сценарію (стани Idle/Loading/Success/Error)
-│       ├── Diagnostics.kt       # стан екрана та безпечні повідомлення про помилки
-│       ├── network/ApiService.kt # Retrofit-клієнт і моделі запиту/відповіді
-│       └── ui/theme/            # тема Material 3
+├── app/                          # Android-застосунок (Kotlin, Compose)
+│   └── src/
+│       ├── main/java/com/example/automate/
+│       │   ├── MainActivity.kt           # екран сценарію + секція історії
+│       │   ├── data/SessionHistoryStore.kt # історія в пам'яті (StateFlow)
+│       │   ├── network/ApiService.kt     # Retrofit-клієнт і моделі
+│       │   └── ui/theme/                 # тема Material 3
+│       └── test/java/com/example/automate/
+│           └── SessionHistoryStoreTest.kt
 ├── backend/
-│   ├── main.py                  # FastAPI: /health, /analyze, валідація
-│   ├── ai_service.py            # інтелектуальний компонент
+│   ├── main.py                   # FastAPI: /health, /analyze, валідація
+│   ├── ai_service.py             # інтелектуальний компонент
+│   ├── tests/test_analyze_contract.py
 │   ├── requirements.txt
+│   ├── requirements-dev.txt
 │   └── .env.example
+├── docs/                         # Knowledge Base проєкту
 └── README.md
 ```
