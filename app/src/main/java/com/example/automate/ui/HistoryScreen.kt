@@ -157,7 +157,11 @@ private fun HistoryRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${formatTimestamp(record.createdAt)} · серйозність: ${severityLabel(record.severity)}",
+                    text = buildString {
+                        append(formatTimestamp(record.createdAt))
+                        record.vehicle?.let { append(" · ").append(it) }
+                        append(" · серйозність: ").append(severityLabel(record.severity))
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
             }

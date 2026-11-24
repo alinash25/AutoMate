@@ -65,6 +65,13 @@ fun RecordDetailScreen(
             Text("Запит", style = MaterialTheme.typography.titleMedium)
             Text(current.inputSummary, style = MaterialTheme.typography.bodyLarge)
 
+            current.vehicle?.let { vehicle ->
+                Text(
+                    text = "Автомобіль: $vehicle",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
             HorizontalDivider()
 
             Text("Результат", style = MaterialTheme.typography.titleMedium)
