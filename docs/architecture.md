@@ -38,6 +38,20 @@
 
 Backend і інтелектуальний компонент у лабораторній роботі 4 не змінювались.
 
+## Гараж і журнал обслуговування (лаб. 4)
+
+```
+GarageScreen / VehicleFormScreen ─► GarageViewModel ─► GarageRepository ─► VehicleDao ─► vehicles
+                                                            │
+                                                            └─► ActiveVehicleStore (SharedPreferences)
+MaintenanceScreen ─► MaintenanceViewModel ─► MaintenanceRepository ─► MaintenanceRecordDao ─► maintenance_records
+DiagnosticsViewModel ─► (активне авто) ─► AnalyzeRequest(brand, model, year)
+```
+
+Ланцюжок той самий, що й для історії: екран не бачить DAO, ViewModel отримує
+репозиторій з `AutoMateApplication`. Журнал ТО завжди привʼязаний до активного
+авто; перемикання авто в гаражі одразу перемикає журнал (`flatMapLatest`).
+
 ## Потік даних основного сценарію
 
 ```
@@ -102,6 +116,14 @@ HistoryViewModel ──► HistoryUiState ──► HistoryScreen (оновлю�
 лабораторній роботі 5.
 
 ## Де фізично живуть дані
+
+| Дані | Сховище |
+|---|---|
+| Історія діагностик | Room, таблиця `diagnostic_records` |
+| Автомобілі | Room, таблиця `vehicles` |
+| Журнал ТО і ремонтів | Room, таблиця `maintenance_records` (CASCADE від `vehicles`) |
+| Активне авто | `SharedPreferences` `automate_garage`, ключ `active_vehicle_id` |
+
 
 | Дані | Місце | Видалення |
 |---|---|---|
