@@ -2,6 +2,7 @@ package com.example.automate.feature.diagnostics.data.history
 
 import com.example.automate.data.HistoryRepository
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
+import com.example.automate.feature.diagnostics.domain.model.VehicleContext
 import com.example.automate.ui.sourceLabel
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticHistoryWriter
 

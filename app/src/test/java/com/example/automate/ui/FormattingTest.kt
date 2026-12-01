@@ -1,13 +1,12 @@
 package com.example.automate.ui
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 /**
- * Тести чистого форматування та безпечних повідомлень про помилки.
+ * Тести чистого форматування. Безпечні повідомлення про помилки з лаб. 6
+ * перевіряє `ErrorMapperTest` (категорії `DiagnosticError`).
  */
 class FormattingTest {
 
@@ -17,21 +16,6 @@ class FormattingTest {
         assertEquals("середня", severityLabel("medium"))
         assertEquals("висока", severityLabel("high"))
         assertEquals("невизначена", severityLabel("unknown"))
-    }
-
-    @Test
-    fun friendlyError_networkMessageHasNoTechnicalDetails() {
-        val msg = friendlyError(IOException("failed to connect to /10.0.2.2:8000"))
-        assertTrue(msg.contains("звʼязатися із сервером"))
-        assertFalse(msg.contains("10.0.2.2"))
-        assertFalse(msg.contains("IOException"))
-    }
-
-    @Test
-    fun friendlyError_genericMessageIsSafe() {
-        val msg = friendlyError(IllegalStateException("NullPointerException at X"))
-        assertTrue(msg.contains("Спробуйте ще раз"))
-        assertFalse(msg.contains("NullPointerException"))
     }
 
     @Test
