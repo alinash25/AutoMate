@@ -13,14 +13,4 @@ class AutoMateApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
     }
-
-    val activeVehicleStore: ActiveVehicleStore by lazy { ActiveVehicleStore(this) }
-
-    val garageRepository: GarageRepository by lazy {
-        GarageRepository(database.vehicleDao(), activeVehicleStore)
-    }
-
-    val maintenanceRepository: MaintenanceRepository by lazy {
-        MaintenanceRepository(database.maintenanceRecordDao())
-    }
 }

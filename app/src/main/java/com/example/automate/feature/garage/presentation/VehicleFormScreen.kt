@@ -1,4 +1,4 @@
-package com.example.automate.ui
+package com.example.automate.feature.garage.presentation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,10 +10,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.automate.data.FuelKind
-import com.example.automate.data.VehicleField
-import com.example.automate.data.VehicleRules
-import com.example.automate.data.VehicleValidation
+import com.example.automate.feature.garage.domain.model.FuelKind
+import com.example.automate.feature.garage.domain.model.VehicleField
+import com.example.automate.feature.garage.domain.model.VehicleRules
+import com.example.automate.feature.garage.domain.model.VehicleValidation
 
 /**
  * Форма додавання або редагування авто.
@@ -45,7 +45,7 @@ fun VehicleFormScreen(
                 year = it.year?.toString().orEmpty()
                 mileage = it.mileageKm.toString()
                 plate = it.plate.orEmpty()
-                fuel = FuelKind.fromStorage(it.fuel)
+                fuel = it.fuel
             }
             loaded = true
         }

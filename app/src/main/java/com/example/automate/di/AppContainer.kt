@@ -10,6 +10,11 @@ import com.example.automate.feature.diagnostics.data.repository.RemoteDiagnostic
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticHistoryWriter
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticsRepository
 import com.example.automate.feature.diagnostics.domain.usecase.AnalyzeObdCodeUseCase
+import com.example.automate.feature.garage.data.RoomGarageRepository
+import com.example.automate.feature.garage.data.SharedPrefsActiveVehicleStore
+import com.example.automate.feature.garage.domain.repository.GarageRepository
+import com.example.automate.feature.maintenance.data.RoomMaintenanceRepository
+import com.example.automate.feature.maintenance.domain.repository.MaintenanceRepository
 
 /**
  * Composition root застосунку.
@@ -19,7 +24,7 @@ import com.example.automate.feature.diagnostics.domain.usecase.AnalyzeObdCodeUse
  * [USE_FAKE_DIAGNOSTICS]; жоден екран, ViewModel чи use case при цьому
  * не змінюється.
  */
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
 
     private val database: AutoMateDatabase by lazy { AutoMateDatabase.build(context) }
 
@@ -44,6 +49,16 @@ class AppContainer(context: Context) {
             repository = diagnosticsRepository,
             historyWriter = historyWriter,
         )
+    }
+
+    // --- Гараж і журнал ТО: екрани бачать лише інтерфейси ---
+
+    val garageRepository: GarageRepository by lazy {
+        RoomGarageRepository(database.vehicleDao(), SharedPrefsActiveVehicleStore(context))
+    }
+
+    val maintenanceRepository: MaintenanceRepository by lazy {
+        RoomMaintenanceRepository(database.maintenanceRecordDao())
     }
 
     companion object {

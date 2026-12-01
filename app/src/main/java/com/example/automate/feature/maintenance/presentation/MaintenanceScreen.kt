@@ -1,4 +1,4 @@
-package com.example.automate.ui
+package com.example.automate.feature.maintenance.presentation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,13 +17,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.automate.data.MaintenanceField
-import com.example.automate.data.MaintenanceKind
-import com.example.automate.data.MaintenanceRepository
-import com.example.automate.data.MaintenanceValidation
-import com.example.automate.data.formatKm
-import com.example.automate.data.local.MaintenanceRecordEntity
-import com.example.automate.data.local.VehicleEntity
+import com.example.automate.feature.garage.domain.model.Vehicle
+import com.example.automate.feature.garage.domain.model.formatKm
+import com.example.automate.feature.maintenance.domain.model.MaintenanceField
+import com.example.automate.feature.maintenance.domain.model.MaintenanceKind
+import com.example.automate.feature.maintenance.domain.model.MaintenanceRecord
+import com.example.automate.feature.maintenance.domain.model.MaintenanceRules
+import com.example.automate.feature.maintenance.domain.model.MaintenanceValidation
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,7 +33,7 @@ fun MaintenanceScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showForm by rememberSaveable { mutableStateOf(false) }
-    var pendingDelete by remember { mutableStateOf<MaintenanceRecordEntity?>(null) }
+    var pendingDelete by remember { mutableStateOf<MaintenanceRecord?>(null) }
 
     Scaffold(
         topBar = {
@@ -102,7 +102,7 @@ fun MaintenanceScreen(
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Видалити запис?") },
-            text = { Text("${MaintenanceKind.fromStorage(record.type).label} від ${MaintenanceRepository.formatDate(record.performedAt)}") },
+            text = { Text("${record.kind.label} від ${MaintenanceRules.formatDate(record.performedAt)}") },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.delete(record.id)
@@ -115,7 +115,7 @@ fun MaintenanceScreen(
 }
 
 @Composable
-private fun VehicleHeader(vehicle: VehicleEntity, count: Int, total: Double) {
+private fun VehicleHeader(vehicle: Vehicle, count: Int, total: Double) {
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -129,12 +129,12 @@ private fun VehicleHeader(vehicle: VehicleEntity, count: Int, total: Double) {
 }
 
 @Composable
-private fun RecordRow(record: MaintenanceRecordEntity, onDelete: () -> Unit) {
+private fun RecordRow(record: MaintenanceRecord, onDelete: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(MaintenanceKind.fromStorage(record.type).label, style = MaterialTheme.typography.titleSmall)
+            Text(record.kind.label, style = MaterialTheme.typography.titleSmall)
             Text(
-                "${MaintenanceRepository.formatDate(record.performedAt)} · ${formatKm(record.mileageKm)} км" +
+                "${MaintenanceRules.formatDate(record.performedAt)} · ${formatKm(record.mileageKm)} км" +
                     (record.cost?.let { " · ${formatMoney(it)}" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -150,12 +150,12 @@ fun formatMoney(value: Double): String = "%,.0f грн".format(value).replace(',
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MaintenanceFormDialog(
-    vehicle: VehicleEntity,
+    vehicle: Vehicle,
     onDismiss: () -> Unit,
-    onSave: (MaintenanceRecordEntity) -> Unit,
+    onSave: (MaintenanceRecord) -> Unit,
 ) {
     var kind by rememberSaveable { mutableStateOf(MaintenanceKind.OIL_CHANGE) }
-    var date by rememberSaveable { mutableStateOf(MaintenanceRepository.formatDate(System.currentTimeMillis())) }
+    var date by rememberSaveable { mutableStateOf(MaintenanceRules.formatDate(System.currentTimeMillis())) }
     var mileage by rememberSaveable { mutableStateOf(vehicle.mileageKm.toString()) }
     var cost by rememberSaveable { mutableStateOf("") }
     var service by rememberSaveable { mutableStateOf("") }
@@ -196,7 +196,7 @@ private fun MaintenanceFormDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                when (val r = MaintenanceRepository.validate(vehicle.id, kind, date, mileage, cost, service, note)) {
+                when (val r = MaintenanceRules.validate(vehicle.id, kind, date, mileage, cost, service, note)) {
                     is MaintenanceValidation.Valid -> onSave(r.record)
                     is MaintenanceValidation.Invalid -> errors = r.errors
                 }

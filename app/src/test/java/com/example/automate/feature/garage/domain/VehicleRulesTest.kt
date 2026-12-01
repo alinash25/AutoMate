@@ -1,10 +1,10 @@
-package com.example.automate
+package com.example.automate.feature.garage.domain
 
-import com.example.automate.data.FuelKind
-import com.example.automate.data.VehicleField
-import com.example.automate.data.VehicleInfo
-import com.example.automate.data.VehicleRules
-import com.example.automate.data.VehicleValidation
+import com.example.automate.feature.garage.domain.model.FuelKind
+import com.example.automate.feature.garage.domain.model.VehicleField
+import com.example.automate.feature.garage.domain.model.VehicleInfo
+import com.example.automate.feature.garage.domain.model.VehicleRules
+import com.example.automate.feature.garage.domain.model.VehicleValidation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

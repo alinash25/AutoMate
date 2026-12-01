@@ -1,4 +1,4 @@
-package com.example.automate.ui
+package com.example.automate.feature.garage.presentation
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,9 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.automate.data.FuelKind
-import com.example.automate.data.formatKm
-import com.example.automate.data.local.VehicleEntity
+import com.example.automate.feature.garage.domain.model.Vehicle
+import com.example.automate.feature.garage.domain.model.formatKm
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,7 +25,7 @@ fun GarageScreen(
     onEditVehicle: (Long) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var pendingDelete by remember { mutableStateOf<VehicleEntity?>(null) }
+    var pendingDelete by remember { mutableStateOf<Vehicle?>(null) }
 
     Scaffold(
         topBar = {
@@ -95,7 +94,7 @@ fun GarageScreen(
 
 @Composable
 private fun VehicleRow(
-    vehicle: VehicleEntity,
+    vehicle: Vehicle,
     active: Boolean,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
@@ -127,7 +126,7 @@ private fun VehicleRow(
                 listOfNotNull(
                     vehicle.year?.toString(),
                     "${formatKm(vehicle.mileageKm)} км",
-                    FuelKind.fromStorage(vehicle.fuel).label,
+                    vehicle.fuel.label,
                     vehicle.plate,
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,

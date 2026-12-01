@@ -1,13 +1,33 @@
-package com.example.automate.data
+package com.example.automate.feature.garage.domain.model
 
 import java.util.Calendar
 
 /**
- * Дані форми автомобіля після перевірки.
+ * Автомобіль у гаражі: доменна модель без анотацій Room.
  *
- * Модель з лаб. 3 (`VehicleInfo`) розширено: пробіг став обовʼязковим, бо від
- * нього відлічуються записи журналу обслуговування, і додано номерний знак та
- * тип пального.
+ * У лаб. 4 екрани працювали напряму з `VehicleEntity`; тепер сутність бази не
+ * виходить за межі шару data, а екрани і ViewModel бачать лише цей клас.
+ */
+data class Vehicle(
+    val id: Long,
+    val brand: String,
+    val model: String,
+    val year: Int?,
+    val mileageKm: Int,
+    val plate: String?,
+    val fuel: FuelKind,
+    val createdAt: Long,
+) {
+    val displayName: String get() = "$brand $model"
+
+    fun toInfo(): VehicleInfo = VehicleInfo(brand, model, year, mileageKm, plate, fuel)
+
+    fun label(): String = toInfo().label()
+}
+
+/**
+ * Дані форми авто після перевірки: те, що вводить користувач, без id і дати.
+ * Пробіг обовʼязковий з лаб. 4 (від нього відлічується журнал ТО).
  */
 data class VehicleInfo(
     val brand: String,
@@ -48,6 +68,7 @@ sealed interface VehicleValidation {
 
 enum class VehicleField { BRAND, MODEL, YEAR, MILEAGE }
 
+/** Правила форми авто. Чиста логіка без Android: перевіряється JVM-тестами. */
 object VehicleRules {
     const val MIN_YEAR = 1980
     const val MAX_TEXT = 40
@@ -55,10 +76,6 @@ object VehicleRules {
 
     private fun maxYear(): Int = Calendar.getInstance().get(Calendar.YEAR) + 1
 
-    /**
-     * Перевіряє введення з форми. Рік необовʼязковий, пробіг з лаб. 4
-     * обовʼязковий: без нього журнал обслуговування не має точки відліку.
-     */
     fun validate(
         brand: String,
         model: String,

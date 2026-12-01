@@ -22,7 +22,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.automate.di.AppContainer
 import com.example.automate.di.diagnosticsViewModelFactory
+import com.example.automate.di.garageViewModelFactory
 import com.example.automate.di.historyViewModelFactory
+import com.example.automate.di.maintenanceViewModelFactory
+import com.example.automate.feature.garage.presentation.GarageScreen
+import com.example.automate.feature.garage.presentation.GarageViewModel
+import com.example.automate.feature.garage.presentation.VehicleFormScreen
+import com.example.automate.feature.maintenance.presentation.MaintenanceScreen
+import com.example.automate.feature.maintenance.presentation.MaintenanceViewModel
 import com.example.automate.feature.diagnostics.presentation.DiagnosticsScreen
 import com.example.automate.feature.diagnostics.presentation.DiagnosticsViewModel
 import com.example.automate.ui.HistoryScreen
@@ -98,7 +105,7 @@ fun AutoMateNavHost(container: AppContainer) {
         }
 
         composable(Routes.GARAGE) {
-            val viewModel: GarageViewModel = viewModel(factory = GarageViewModel.factory(application))
+            val viewModel: GarageViewModel = viewModel(factory = garageViewModelFactory(container))
             GarageScreen(
                 viewModel = viewModel,
                 onAddVehicle = { navController.navigate(Routes.VEHICLE_NEW) },
@@ -107,7 +114,7 @@ fun AutoMateNavHost(container: AppContainer) {
         }
 
         composable(Routes.VEHICLE_NEW) {
-            val viewModel: GarageViewModel = viewModel(factory = GarageViewModel.factory(application))
+            val viewModel: GarageViewModel = viewModel(factory = garageViewModelFactory(container))
             VehicleFormScreen(vehicleId = null, viewModel = viewModel, onDone = { navController.popBackStack() })
         }
 
@@ -115,7 +122,7 @@ fun AutoMateNavHost(container: AppContainer) {
             route = Routes.VEHICLE_EDIT,
             arguments = listOf(navArgument("vehicleId") { type = NavType.LongType })
         ) { entry ->
-            val viewModel: GarageViewModel = viewModel(factory = GarageViewModel.factory(application))
+            val viewModel: GarageViewModel = viewModel(factory = garageViewModelFactory(container))
             VehicleFormScreen(
                 vehicleId = entry.arguments?.getLong("vehicleId"),
                 viewModel = viewModel,
@@ -124,7 +131,7 @@ fun AutoMateNavHost(container: AppContainer) {
         }
 
         composable(Routes.MAINTENANCE) {
-            val viewModel: MaintenanceViewModel = viewModel(factory = MaintenanceViewModel.factory(application))
+            val viewModel: MaintenanceViewModel = viewModel(factory = maintenanceViewModelFactory(container))
             MaintenanceScreen(
                 viewModel = viewModel,
                 onOpenGarage = { openTab(Routes.GARAGE) },
