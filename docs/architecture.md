@@ -13,8 +13,14 @@
 │    HistorySection()        - секція «Останні запити»                           │
 │    HistoryRow()            - рядок історії                                     │
 │                                                                                │
+│  VehicleSection.kt                                                             │
+│    VehicleSection()        - блок «Мій автомобіль»: підпис або форма           │
+│                                                                                │
 │  data/SessionHistoryStore.kt                                                   │
 │    object SessionHistoryStore - історія в пам'яті, StateFlow<List<SessionRecord>> │
+│  data/VehicleStore.kt                                                          │
+│    VehicleInfo, VehicleRules - модель авто і перевірка форми                   │
+│    object VehicleStore      - поточне авто, StateFlow<VehicleInfo?>            │
 │                                                                                │
 │  network/ApiService.kt                                                         │
 │    AnalyzeRequest / AnalyzeResponse - моделі JSON                              │
@@ -43,7 +49,8 @@
 
 1. `AutoMateScreen` зберігає введений код у локальному стані (`remember`).
 2. Натискання кнопки запускає корутину в `rememberCoroutineScope()`.
-3. Корутина викликає `RetrofitClient.api.analyze(AnalyzeRequest(code))`.
+3. Корутина викликає `RetrofitClient.api.analyze(AnalyzeRequest(code, brand, model, year))`;
+   марка, модель і рік беруться з `VehicleStore`, якщо користувач зберіг авто.
 4. Retrofit серіалізує запит у JSON, Gson розбирає відповідь у `AnalyzeResponse`.
 5. `AutoMateScreen` формує з `AnalyzeResponse` один рядок `result` для показу.
 6. Той самий рядок разом з кодом, описом і серйозністю передається у
