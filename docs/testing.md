@@ -79,8 +79,12 @@ pytest tests -q
 
 ### Разом
 
-**141 автоматизований тест**: 75 backend + 61 JVM + 5 instrumented.
-136 з них (усі, крім instrumented) виконуються без емулятора, мережі,
+Гараж, журнал ТО і контекст авто (лаб. 4-6): `RoomGarageRepositoryTest` (6),
+`VehicleRulesTest` (7), `MaintenanceViewModelTest` (4), `MaintenanceRulesTest` (6),
+`ActiveVehicleContextTest` (3), `VehiclePrefillTest` (2), `GarageDaoTest` (2, instrumented).
+
+**173 автоматизовані тести**: 75 backend + 91 JVM + 7 instrumented.
+166 з них (усі, крім instrumented) виконуються без емулятора, мережі,
 запущеного backend і API-ключів.
 
 ## Baseline: поведінка до рефакторингу
