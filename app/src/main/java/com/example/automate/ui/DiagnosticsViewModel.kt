@@ -60,7 +60,7 @@ class DiagnosticsViewModel(
                 val details = buildString {
                     appendLine("Код: ${response.code}")
                     appendLine("Проблема: ${response.problem}")
-                    appendLine("Серйозність: ${response.severity}")
+                    appendLine("Серйозність: ${severityLabel(response.severity)}")
                     appendLine("Можливі причини:")
                     response.possible_causes.forEach { appendLine("• $it") }
                     appendLine("Рекомендації:")
@@ -81,7 +81,7 @@ class DiagnosticsViewModel(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     loading = false,
-                    error = "Помилка: ${e.javaClass.simpleName}: ${e.message}",
+                    error = friendlyError(e),
                 )
             }
         }
