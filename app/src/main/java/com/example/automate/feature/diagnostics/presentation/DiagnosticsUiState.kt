@@ -46,4 +46,9 @@ data class DiagnosticsScreenState(
 
     val hasVehicleInput: Boolean
         get() = brand.isNotBlank() || model.isNotBlank() || year.isNotBlank()
+
+    /** Поля контексту збігаються з активним авто, тобто користувач їх не змінював. */
+    val usesActiveVehicle: Boolean
+        get() = vehicle != null && brand == vehicle.brand && model == vehicle.model &&
+            year == (vehicle.year?.toString() ?: "")
 }

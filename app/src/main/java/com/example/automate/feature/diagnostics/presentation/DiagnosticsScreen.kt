@@ -123,10 +123,10 @@ private fun VehicleSection(
 ) {
     TextButton(onClick = onToggle, enabled = !state.isLoading) {
         Text(
-            if (state.vehicleSectionExpanded) {
-                "Прибрати дані автомобіля"
-            } else {
-                "Додати дані автомобіля (необов'язково)"
+            when {
+                state.vehicleSectionExpanded -> "Згорнути дані автомобіля"
+                state.vehicle != null -> "Змінити дані авто для цього запиту"
+                else -> "Додати дані автомобіля (необов'язково)"
             }
         )
     }
@@ -136,7 +136,8 @@ private fun VehicleSection(
             Text(
                 text = "Враховуємо: ${listOf(state.brand, state.model, state.year)
                     .filter { it.isNotBlank() }
-                    .joinToString(" ")}",
+                    .joinToString(" ")}" +
+                    if (state.usesActiveVehicle) " (активне авто з гаража)" else "",
                 style = MaterialTheme.typography.bodySmall
             )
         }

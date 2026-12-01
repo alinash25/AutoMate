@@ -33,6 +33,15 @@ class DiagnosticsViewModel(
     /** Параметри останнього надісланого запиту, для повтору після помилки. */
     private var lastRequest: Pair<String, VehicleContext>? = null
 
+    init {
+        // Активне авто з гаража заповнює поля контексту для AI. Користувач може
+        // їх змінити для одного запиту; перемикання авто в гаражі підставляє
+        // дані нового авто знову.
+        activeVehicle
+            .onEach { vehicle -> _state.value = prefillFrom(_state.value, vehicle) }
+            .launchIn(viewModelScope)
+    }
+
     fun onCodeChange(value: String) {
         _state.value = _state.value.copy(
             code = value.uppercase(),
@@ -116,4 +125,22 @@ class DiagnosticsViewModel(
             DiagnosticError.UnknownCode -> DiagnosticsUiState.NoResult(code)
             else -> DiagnosticsUiState.Error(error)
         }
+
+    companion object {
+        /**
+         * Підставляє марку, модель і рік активного авто в поля контексту.
+         * Без авто поля не чіпаються: те, що користувач увів вручну, лишається.
+         */
+        fun prefillFrom(state: DiagnosticsScreenState, vehicle: Vehicle?): DiagnosticsScreenState =
+            if (vehicle == null) {
+                state.copy(vehicle = null)
+            } else {
+                state.copy(
+                    vehicle = vehicle,
+                    brand = vehicle.brand,
+                    model = vehicle.model,
+                    year = vehicle.year?.toString().orEmpty(),
+                )
+            }
+    }
 }

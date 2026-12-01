@@ -64,3 +64,50 @@ class ActiveVehicleContextTest {
         assertEquals("Mazda", vm.state.value.vehicle?.brand)
     }
 }
+
+/** Лаб. 6: поля контексту для Gemini заповнюються з активного авто гаража. */
+class VehiclePrefillTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val mazda = Vehicle(1, "Mazda", "3", 2015, 120_000, null, FuelKind.PETROL, 0)
+    private val skoda = Vehicle(2, "Skoda", "Octavia", null, 80_000, null, FuelKind.DIESEL, 1)
+
+    @Test
+    fun `active vehicle fills brand, model and year fields`() = runTest(mainDispatcherRule.dispatcher) {
+        val vm = DiagnosticsViewModel(
+            AnalyzeObdCodeUseCase(FakeDiagnosticsRepository(), FakeDiagnosticHistoryWriter()),
+            activeVehicle = MutableStateFlow(mazda),
+        )
+        advanceUntilIdle()
+        with(vm.state.value) {
+            assertEquals("Mazda", brand)
+            assertEquals("3", model)
+            assertEquals("2015", year)
+            assertEquals(true, usesActiveVehicle)
+        }
+    }
+
+    @Test
+    fun `manual edit is sent for one request and switching car prefills again`() = runTest(mainDispatcherRule.dispatcher) {
+        val active = MutableStateFlow<Vehicle?>(mazda)
+        val repository = FakeDiagnosticsRepository()
+        val vm = DiagnosticsViewModel(
+            AnalyzeObdCodeUseCase(repository, FakeDiagnosticHistoryWriter()),
+            activeVehicle = active,
+        )
+        advanceUntilIdle()
+        vm.onYearChange("2016")
+        assertEquals(false, vm.state.value.usesActiveVehicle)
+        vm.onCodeChange("P0171")
+        vm.analyze()
+        advanceUntilIdle()
+        assertEquals(VehicleContext("Mazda", "3", 2016), repository.requestedVehicles.last())
+
+        active.value = skoda
+        advanceUntilIdle()
+        assertEquals("Skoda", vm.state.value.brand)
+        assertEquals("", vm.state.value.year)
+    }
+}
