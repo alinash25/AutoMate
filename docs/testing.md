@@ -48,6 +48,16 @@ pytest tests -q
 | `feature/diagnostics/presentation/DiagnosticsViewModelTest.kt` | 10 | Idle → Loading → Success, Error з категорією, порожнє поле без повтору, код не губиться після помилки, повтор надсилає той самий код, захист від подвійного натискання, скидання результату |
 | `data/HistoryRepositoryTest.kt` | 9 | сховище на `FakeDiagnosticRecordDao`: порядок, окремі id, видалення, очищення, обрізання довгого тексту |
 
+Гараж, журнал ТО і контекст авто (додано в лаб. 5 разом з інтерфейсами):
+
+| Файл | Тестів | Що перевіряє |
+|---|---|---|
+| `feature/garage/RoomGarageRepositoryTest.kt` | 6 | перше авто активне, мапінг у домен, перевибір активного після видалення, порожній гараж, оновлення зберігає дату, перемикання авто |
+| `feature/garage/domain/VehicleRulesTest.kt` | 7 | правила форми авто (перенесено з лаб. 4) |
+| `feature/maintenance/MaintenanceViewModelTest.kt` | 4 | стан «немає авто», записи і сума активного авто, перемикання авто, додавання і видалення |
+| `feature/maintenance/domain/MaintenanceRulesTest.kt` | 6 | правила форми запису ТО (перенесено з лаб. 4) |
+| `feature/diagnostics/presentation/ActiveVehicleContextTest.kt` | 3 | активне авто доходить до запиту й історії, порожній контекст без авто |
+
 Допоміжні класи: `util/MainDispatcherRule.kt` (підміна `Dispatchers.Main`),
 `FakeDiagnosticHistoryWriter`, `FakeDiagnosticRecordDao`.
 `FakeDiagnosticsRepository` лежить у продакшн-коді, бо використовується і
@@ -61,8 +71,8 @@ pytest tests -q
 
 ### Разом
 
-**93 автоматизовані тести**: 42 backend + 46 JVM + 5 instrumented.
-88 з них (усі, крім instrumented) виконуються без емулятора, мережі й ключів.
+**125 автоматизованих тестів**: 42 backend + 76 JVM + 7 instrumented.
+118 з них (усі, крім instrumented) виконуються без емулятора, мережі й ключів.
 
 ## Baseline: поведінка до рефакторингу
 

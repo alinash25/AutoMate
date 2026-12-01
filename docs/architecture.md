@@ -154,6 +154,26 @@ AnalyzeResponse            + request_id у тілі та заголовку
 
 Конкретний FastAPI існує лише у шарі `api`; сервіс і домен про HTTP не знають.
 
+### Гараж і журнал ТО (концепція лаб. 1, перенесено на ту саму схему)
+
+```
+feature/garage/
+├── domain/model/Vehicle.kt            Vehicle, VehicleInfo, FuelKind, VehicleRules
+├── domain/repository/GarageRepository.kt   GarageRepository, ActiveVehicleIdStore
+├── data/RoomGarageRepository.kt       Room + SharedPrefsActiveVehicleStore
+└── presentation/                      GarageScreen, VehicleFormScreen, GarageViewModel
+feature/maintenance/
+├── domain/model/MaintenanceRecord.kt  MaintenanceRecord, MaintenanceKind, MaintenanceRules
+├── domain/repository/MaintenanceRepository.kt
+├── data/RoomMaintenanceRepository.kt
+└── presentation/                      MaintenanceScreen, MaintenanceViewModel
+```
+
+Гараж → діагностика: `AppContainer` передає `garageRepository.observeActive()`
+у `DiagnosticsViewModel`; той будує `VehicleContext` і передає його в
+`AnalyzeObdCodeUseCase(code, vehicle)` → `DiagnosticsRepository.analyze(code, vehicle)`
+→ `AnalyzeRequestDto(brand, model, year)`. Той самий контекст пишеться в історію.
+
 ## Таблиця відповідальності після рефакторингу
 
 | Компонент | Відповідальність | Що НЕ робить |
@@ -164,6 +184,8 @@ AnalyzeResponse            + request_id у тілі та заголовку
 | `RemoteDiagnosticsRepository` | HTTP-виклик, перехід на доменні типи | не вирішує, що робити з помилкою |
 | `ErrorMapper` / `DiagnosisMapper` | переклад технічних типів у доменні | не містить логіки сценарію |
 | `AppContainer` | створення реалізацій | не містить логіки |
+| `GarageViewModel` / `MaintenanceViewModel` | стан екранів гаража і журналу | не знають про Room і SharedPreferences |
+| `RoomGarageRepository` | сутність ↔ домен, вибір активного авто | не знає про екрани |
 | `routes/diagnostics.py` | приймання запиту і повернення response model | не містить бізнес-логіки |
 | `DiagnosticsService` | сценарій, таймаут, категоризація | не знає про HTTP-статуси |
 | `LocalKnowledgeBaseProvider` | розбір коду | не знає, хто його викликає |
