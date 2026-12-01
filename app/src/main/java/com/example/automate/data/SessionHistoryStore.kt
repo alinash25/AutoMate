@@ -1,23 +1,25 @@
 package com.example.automate.data
 
+import com.example.automate.network.AnalyzeResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Один запис історії: що користувач запитав і що отримав у відповідь.
+ * Один запис історії: повний результат успішного аналізу разом з часом створення.
  *
- * Поля [code], [problem] і [severity] потрібні для короткого рядка у списку,
- * [fullResult] потрібне для повторного показу результату без нового запиту до backend.
+ * Зберігаємо всю відповідь backend, а не лише короткий рядок, щоб при поверненні до
+ * запису з історії показати той самий структурований розбір без нового запиту до мережі.
  */
 data class SessionRecord(
     val id: Long,
     val createdAt: Long,
-    val code: String,
-    val problem: String,
-    val severity: String,
-    val fullResult: String,
-)
+    val result: AnalyzeResponse,
+) {
+    val code: String get() = result.code
+    val problem: String get() = result.problem
+    val severity: String get() = result.severity
+}
 
 /**
  * Історія успішних запитів у межах одного запуску застосунку.
@@ -39,20 +41,10 @@ object SessionHistoryStore {
      * навіть якщо код помилки повторює попередній.
      */
     fun add(
-        code: String,
-        problem: String,
-        severity: String,
-        fullResult: String,
+        result: AnalyzeResponse,
         createdAt: Long = System.currentTimeMillis(),
     ): SessionRecord {
-        val record = SessionRecord(
-            id = nextId++,
-            createdAt = createdAt,
-            code = code,
-            problem = problem,
-            severity = severity,
-            fullResult = fullResult,
-        )
+        val record = SessionRecord(id = nextId++, createdAt = createdAt, result = result)
         _records.value = listOf(record) + _records.value
         return record
     }

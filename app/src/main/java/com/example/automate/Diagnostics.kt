@@ -27,16 +27,10 @@ sealed interface DiagnosisState {
  */
 object DiagnosticsLogic {
 
-    /** Приводить введений код до канонічного вигляду: верхній регістр без пробілів. */
     fun normalizeCode(raw: String): String = raw.trim().uppercase()
 
-    /** Чи порожній код після нормалізації. */
     fun isBlank(code: String): Boolean = normalizeCode(code).isEmpty()
 
-    /**
-     * Безпечне повідомлення для користувача за кодом HTTP-відповіді сервера.
-     * Текст не містить технічних деталей і підказує, що робити далі.
-     */
     fun httpMessage(status: Int): String = when (status) {
         422 -> "Це не схоже на OBD-II код. Перевірте формат, наприклад P0301."
         404 -> "Для цього коду поки немає пояснення у довіднику."
@@ -44,10 +38,6 @@ object DiagnosticsLogic {
         else -> "Сервер повернув помилку. Спробуйте ще раз."
     }
 
-    /**
-     * Перетворює будь-який виняток мережевого виклику на коротке зрозуміле
-     * повідомлення. Жодних технічних секретів назовні не виходить.
-     */
     fun friendlyError(error: Throwable): String = when (error) {
         is HttpException -> httpMessage(error.code())
         is IOException ->
@@ -55,7 +45,6 @@ object DiagnosticsLogic {
         else -> "Не вдалося проаналізувати код. Спробуйте ще раз."
     }
 
-    /** Людська назва рівня серйозності для інтерфейсу. */
     fun severityLabel(severity: String): String = when (severity.lowercase()) {
         "low" -> "низька"
         "medium" -> "середня"

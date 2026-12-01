@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.automate.data.SessionHistoryStore
@@ -39,26 +40,25 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AutoMateScreen() {
     var code by remember { mutableStateOf("") }
-    var result by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
+    var state by remember { mutableStateOf<DiagnosisState>(DiagnosisState.Idle) }
+    var inputError by remember { mutableStateOf<String?>(null) }
     val history by SessionHistoryStore.records.collectAsState()
     val scope = rememberCoroutineScope()
 
-    // Один запуск аналізу. Викликається і кнопкою «Проаналізувати», і кнопкою
-    // «Спробувати ще раз» у стані помилки, тобто повтор працює без перезапуску застосунку.
     fun analyze() {
         val normalized = DiagnosticsLogic.normalizeCode(code)
         if (DiagnosticsLogic.isBlank(normalized)) {
-            state = DiagnosisState.Error("Введіть OBD-II код, наприклад P0301.")
+            inputError = "Введіть OBD-II код"
             return
         }
+        inputError = null
         scope.launch {
             state = DiagnosisState.Loading
             state = try {
-                DiagnosisState.Success(
-                    RetrofitClient.api.analyze(AnalyzeRequest(code = normalized))
-                )
+                val response = RetrofitClient.api.analyze(AnalyzeRequest(code = normalized))
+                // Запис в історію додається лише після успішної відповіді backend.
+                SessionHistoryStore.add(response)
+                DiagnosisState.Success(response)
             } catch (e: Exception) {
                 DiagnosisState.Error(DiagnosticsLogic.friendlyError(e))
             }
@@ -70,76 +70,31 @@ fun AutoMateScreen() {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("AutoMate", style = MaterialTheme.typography.headlineLarge)
         Text(
             "Діагностика автомобіля за OBD-II кодом",
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge
         )
 
         OutlinedTextField(
             value = code,
             onValueChange = {
                 code = it.uppercase()
-                // Будь-яка правка коду повертає екран у початковий стан.
-                if (state !is DiagnosisState.Loading) state = DiagnosisState.Idle
+                inputError = null
             },
             label = { Text("OBD-II код помилки") },
             placeholder = { Text("Наприклад, P0301") },
             singleLine = true,
-            enabled = state !is DiagnosisState.Loading,
-            modifier = Modifier.fillMaxWidth(),
+            isError = inputError != null,
+            supportingText = inputError?.let { { Text(it) } },
+            modifier = Modifier.fillMaxWidth()
         )
 
         Button(
-            onClick = {
-                if (code.isBlank()) {
-                    error = "Введіть OBD-II код"
-                    return@Button
-                }
-
-                scope.launch {
-                    loading = true
-                    error = ""
-                    result = ""
-
-                    try {
-                        val response = RetrofitClient.api.analyze(
-                            AnalyzeRequest(code = code.trim())
-                        )
-
-                        result = buildString {
-                            appendLine("Код: ${response.code}")
-                            appendLine("Проблема: ${response.problem}")
-                            appendLine("Серйозність: ${response.severity}")
-                            appendLine("Можливі причини:")
-                            response.possible_causes.forEach {
-                                appendLine("• $it")
-                            }
-                            appendLine("Рекомендації:")
-                            response.recommendations.forEach {
-                                appendLine("• $it")
-                            }
-                            append("Потрібен сервіс: ${if (response.needs_service) "Так" else "Ні"}")
-                        }
-
-                        // Запис в історію додається лише після успішної відповіді backend.
-                        SessionHistoryStore.add(
-                            code = response.code,
-                            problem = response.problem,
-                            severity = response.severity,
-                            fullResult = result
-                        )
-
-                    } catch (e: Exception) {
-                        error = "Помилка: ${e.javaClass.simpleName}: ${e.message}"
-                    } finally {
-                        loading = false
-                    }
-                }
-            },
-            enabled = !loading,
+            onClick = { analyze() },
+            enabled = state !is DiagnosisState.Loading,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (state is DiagnosisState.Loading) "Аналіз..." else "Проаналізувати")
@@ -147,19 +102,27 @@ fun AutoMateScreen() {
 
         when (val s = state) {
             is DiagnosisState.Idle -> Unit
-            is DiagnosisState.Loading -> CircularProgressIndicator()
-            is DiagnosisState.Error -> ErrorBlock(message = s.message, onRetry = { analyze() })
-            is DiagnosisState.Success -> ResultCard(result = s.result)
+            is DiagnosisState.Loading -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                Text("Аналізуємо код...")
+            }
+            is DiagnosisState.Success -> ResultCard(s.result)
+            is DiagnosisState.Error -> ErrorCard(message = s.message, onRetry = { analyze() })
         }
-    }
-}
 
-@Composable
-private fun ErrorBlock(message: String, onRetry: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(message, color = MaterialTheme.colorScheme.error)
-        OutlinedButton(onClick = onRetry) {
-            Text("Спробувати ще раз")
+        if (history.isNotEmpty()) {
+            HistorySection(
+                records = history,
+                onRecordClick = { record ->
+                    code = record.code
+                    inputError = null
+                    state = DiagnosisState.Success(record.result)
+                },
+                onClearClick = { SessionHistoryStore.clear() }
+            )
         }
     }
 }
@@ -169,36 +132,53 @@ private fun ResultCard(result: AnalyzeResponse) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(result.code, style = MaterialTheme.typography.titleLarge)
             Text(result.problem, style = MaterialTheme.typography.bodyLarge)
-            Text("Серйозність: ${DiagnosticsLogic.severityLabel(result.severity)}")
-
-            if (result.possible_causes.isNotEmpty()) {
-                Text("Можливі причини:", fontWeight = FontWeight.Bold)
-                result.possible_causes.forEach { Text("• $it") }
-            }
-            if (result.recommendations.isNotEmpty()) {
-                Text("Рекомендації:", fontWeight = FontWeight.Bold)
-                result.recommendations.forEach { Text("• $it") }
-            }
+            Text(
+                "Серйозність: ${DiagnosticsLogic.severityLabel(result.severity)}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            LabeledList("Можливі причини:", result.possible_causes)
+            LabeledList("Рекомендації:", result.recommendations)
             Text(
                 if (result.needs_service) "Потрібен візит до автосервісу"
-                else "Критичного втручання не потребує",
+                else "Можна усунути самостійно",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
             )
         }
+    }
+}
 
-        if (history.isNotEmpty()) {
-            HistorySection(
-                records = history,
-                onRecordClick = { record ->
-                    code = record.code
-                    error = ""
-                    result = record.fullResult
-                },
-                onClearClick = { SessionHistoryStore.clear() }
+@Composable
+private fun LabeledList(title: String, items: List<String>) {
+    if (items.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        items.forEach { Text("•  $it", style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+@Composable
+private fun ErrorCard(message: String, onRetry: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                message,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.bodyLarge
             )
+            Button(onClick = onRetry) { Text("Спробувати ще раз") }
         }
     }
 }
@@ -210,7 +190,6 @@ private fun HistorySection(
     onClearClick: () -> Unit,
 ) {
     HorizontalDivider()
-
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -220,11 +199,8 @@ private fun HistorySection(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = onClearClick) {
-            Text("Очистити")
-        }
+        TextButton(onClick = onClearClick) { Text("Очистити") }
     }
-
     records.forEach { record ->
         HistoryRow(record = record, onClick = { onRecordClick(record) })
     }
@@ -233,7 +209,6 @@ private fun HistorySection(
 @Composable
 private fun HistoryRow(record: SessionRecord, onClick: () -> Unit) {
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-
     Card(
         modifier = Modifier
             .fillMaxWidth()
