@@ -16,6 +16,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.automate.data.SessionHistoryStore
 import com.example.automate.data.SessionRecord
+import com.example.automate.data.VehicleInfo
+import com.example.automate.data.VehicleStore
 import com.example.automate.network.AnalyzeRequest
 import com.example.automate.network.AnalyzeResponse
 import com.example.automate.network.RetrofitClient
@@ -43,6 +45,9 @@ fun AutoMateScreen() {
     var state by remember { mutableStateOf<DiagnosisState>(DiagnosisState.Idle) }
     var inputError by remember { mutableStateOf<String?>(null) }
     val history by SessionHistoryStore.records.collectAsState()
+    val vehicle by VehicleStore.vehicle.collectAsState()
+    // Авто, для якого отримано поточний результат: показується на картці.
+    var analyzedFor by remember { mutableStateOf<VehicleInfo?>(null) }
     val scope = rememberCoroutineScope()
 
     fun analyze() {
@@ -52,10 +57,19 @@ fun AutoMateScreen() {
             return
         }
         inputError = null
+        val car = vehicle
         scope.launch {
             state = DiagnosisState.Loading
             state = try {
-                val response = RetrofitClient.api.analyze(AnalyzeRequest(code = normalized))
+                val response = RetrofitClient.api.analyze(
+                    AnalyzeRequest(
+                        code = normalized,
+                        brand = car?.brand,
+                        model = car?.model,
+                        year = car?.year,
+                    )
+                )
+                analyzedFor = car
                 // Запис в історію додається лише після успішної відповіді backend.
                 SessionHistoryStore.add(response)
                 DiagnosisState.Success(response)
@@ -76,6 +90,12 @@ fun AutoMateScreen() {
         Text(
             "Діагностика автомобіля за OBD-II кодом",
             style = MaterialTheme.typography.bodyLarge
+        )
+
+        VehicleSection(
+            vehicle = vehicle,
+            onSave = { VehicleStore.save(it) },
+            onClear = { VehicleStore.clear() },
         )
 
         OutlinedTextField(
@@ -109,7 +129,7 @@ fun AutoMateScreen() {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp))
                 Text("Аналізуємо код...")
             }
-            is DiagnosisState.Success -> ResultCard(s.result)
+            is DiagnosisState.Success -> ResultCard(s.result, analyzedFor)
             is DiagnosisState.Error -> ErrorCard(message = s.message, onRetry = { analyze() })
         }
 
@@ -119,6 +139,7 @@ fun AutoMateScreen() {
                 onRecordClick = { record ->
                     code = record.code
                     inputError = null
+                    analyzedFor = null
                     state = DiagnosisState.Success(record.result)
                 },
                 onClearClick = { SessionHistoryStore.clear() }
@@ -128,13 +149,20 @@ fun AutoMateScreen() {
 }
 
 @Composable
-private fun ResultCard(result: AnalyzeResponse) {
+private fun ResultCard(result: AnalyzeResponse, vehicle: VehicleInfo?) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(result.code, style = MaterialTheme.typography.titleLarge)
+            vehicle?.let {
+                Text(
+                    "Автомобіль: ${it.label()}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
             Text(result.problem, style = MaterialTheme.typography.bodyLarge)
             Text(
                 "Серйозність: ${DiagnosticsLogic.severityLabel(result.severity)}",
