@@ -1,46 +1,44 @@
 package com.example.automate
 
+import com.example.automate.data.FuelKind
 import com.example.automate.data.VehicleField
 import com.example.automate.data.VehicleInfo
 import com.example.automate.data.VehicleRules
-import com.example.automate.data.VehicleStore
 import com.example.automate.data.VehicleValidation
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VehicleRulesTest {
 
-    @After
-    fun reset() = VehicleStore.clear()
-
     @Test
-    fun `valid form produces trimmed vehicle`() {
-        val r = VehicleRules.validate(" Mazda ", "3", "2015", "120 000")
+    fun `valid form produces trimmed vehicle with plate in upper case`() {
+        val r = VehicleRules.validate(" Mazda ", "3", "2015", "120 000", " ka1234ab ", FuelKind.DIESEL)
         assertEquals(
-            VehicleValidation.Valid(VehicleInfo("Mazda", "3", 2015, 120_000)),
+            VehicleValidation.Valid(VehicleInfo("Mazda", "3", 2015, 120_000, "KA1234AB", FuelKind.DIESEL)),
             r,
         )
     }
 
     @Test
-    fun `year and mileage are optional`() {
-        val r = VehicleRules.validate("Skoda", "Octavia", "", "")
-        assertEquals(VehicleValidation.Valid(VehicleInfo("Skoda", "Octavia")), r)
+    fun `year is optional but mileage is required since lab 4`() {
+        val ok = VehicleRules.validate("Skoda", "Octavia", "", "0")
+        assertEquals(VehicleValidation.Valid(VehicleInfo("Skoda", "Octavia", null, 0)), ok)
+
+        val noMileage = VehicleRules.validate("Skoda", "Octavia", "", "") as VehicleValidation.Invalid
+        assertEquals(setOf(VehicleField.MILEAGE), noMileage.errors.keys)
     }
 
     @Test
     fun `empty brand and model are reported per field`() {
-        val r = VehicleRules.validate("", "  ", "", "") as VehicleValidation.Invalid
+        val r = VehicleRules.validate("", "  ", "", "1000") as VehicleValidation.Invalid
         assertEquals(setOf(VehicleField.BRAND, VehicleField.MODEL), r.errors.keys)
     }
 
     @Test
     fun `year outside range and text year are rejected`() {
-        val tooOld = VehicleRules.validate("VW", "Golf", "1970", "") as VehicleValidation.Invalid
-        val text = VehicleRules.validate("VW", "Golf", "abc", "") as VehicleValidation.Invalid
+        val tooOld = VehicleRules.validate("VW", "Golf", "1970", "1") as VehicleValidation.Invalid
+        val text = VehicleRules.validate("VW", "Golf", "abc", "1") as VehicleValidation.Invalid
         assertTrue(VehicleField.YEAR in tooOld.errors)
         assertTrue(VehicleField.YEAR in text.errors)
     }
@@ -57,11 +55,8 @@ class VehicleRulesTest {
     }
 
     @Test
-    fun `store keeps last saved vehicle and can be cleared`() {
-        VehicleStore.save(VehicleInfo("Mazda", "3"))
-        VehicleStore.save(VehicleInfo("Skoda", "Octavia"))
-        assertEquals("Skoda", VehicleStore.vehicle.value?.brand)
-        VehicleStore.clear()
-        assertNull(VehicleStore.vehicle.value)
+    fun `unknown fuel name from database falls back to petrol`() {
+        assertEquals(FuelKind.PETROL, FuelKind.fromStorage("STEAM"))
+        assertEquals(FuelKind.LPG, FuelKind.fromStorage("LPG"))
     }
 }

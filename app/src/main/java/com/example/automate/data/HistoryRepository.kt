@@ -29,12 +29,13 @@ class HistoryRepository(private val dao: DiagnosticRecordDao) {
         severity: String,
         needsService: Boolean,
         details: String,
+        vehicleLabel: String? = null,
         createdAt: Long = System.currentTimeMillis(),
     ): Long {
         val record = DiagnosticRecordEntity(
             createdAt = createdAt,
             code = code,
-            inputSummary = "Код $code",
+            inputSummary = if (vehicleLabel == null) "Код $code" else "Код $code · $vehicleLabel",
             resultSummary = problem,
             resultDetails = truncateDetails(details),
             severity = severity,
