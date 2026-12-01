@@ -14,7 +14,12 @@ import com.example.automate.ui.HistoryViewModel
  */
 fun diagnosticsViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
-        initializer { DiagnosticsViewModel(container.analyzeObdCodeUseCase) }
+        initializer {
+            DiagnosticsViewModel(
+                analyzeObdCode = container.analyzeObdCodeUseCase,
+                activeVehicle = container.garageRepository.observeActive(),
+            )
+        }
     }
 
 fun historyViewModelFactory(container: AppContainer): ViewModelProvider.Factory =

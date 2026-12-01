@@ -2,6 +2,7 @@ package com.example.automate.feature.diagnostics.presentation
 
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
 import com.example.automate.feature.diagnostics.domain.model.DiagnosticError
+import com.example.automate.feature.garage.domain.model.Vehicle
 
 /**
  * Стан результату сценарію діагностики.
@@ -29,6 +30,8 @@ sealed interface DiagnosticsUiState {
  * або повторний запит не стирали введене користувачем.
  */
 data class DiagnosticsScreenState(
+    /** Активне авто з гаража; його марка, модель і рік ідуть у запит. */
+    val vehicle: Vehicle? = null,
     val code: String = "",
     val result: DiagnosticsUiState = DiagnosticsUiState.Idle,
 ) {

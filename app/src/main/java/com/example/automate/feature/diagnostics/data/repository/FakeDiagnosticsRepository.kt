@@ -3,6 +3,7 @@ package com.example.automate.feature.diagnostics.data.repository
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
 import com.example.automate.feature.diagnostics.domain.model.DiagnosticError
 import com.example.automate.feature.diagnostics.domain.model.Severity
+import com.example.automate.feature.diagnostics.domain.model.VehicleContext
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticsRepository
 import kotlinx.coroutines.delay
 
@@ -21,9 +22,11 @@ class FakeDiagnosticsRepository(
 ) : DiagnosticsRepository {
 
     val requestedCodes = mutableListOf<String>()
+    val requestedVehicles = mutableListOf<VehicleContext>()
 
-    override suspend fun analyze(code: String): Result<Diagnosis> {
+    override suspend fun analyze(code: String, vehicle: VehicleContext): Result<Diagnosis> {
         requestedCodes += code
+        requestedVehicles += vehicle
 
         if (delayMillis > 0) {
             delay(delayMillis)

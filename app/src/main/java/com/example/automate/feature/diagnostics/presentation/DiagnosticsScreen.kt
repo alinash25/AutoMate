@@ -11,12 +11,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
 import com.example.automate.feature.diagnostics.domain.model.DiagnosticError
+import com.example.automate.feature.garage.domain.model.Vehicle
 import com.example.automate.ui.severityLabel
 
 @Composable
 fun DiagnosticsScreen(
     viewModel: DiagnosticsViewModel,
     onOpenHistory: () -> Unit,
+    onOpenGarage: () -> Unit,
+    onOpenMaintenance: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -33,6 +36,8 @@ fun DiagnosticsScreen(
             "Діагностика автомобіля за OBD-II кодом",
             style = MaterialTheme.typography.bodyLarge
         )
+
+        ActiveVehicleCard(vehicle = state.vehicle, onOpenGarage = onOpenGarage)
 
         OutlinedTextField(
             value = state.code,
@@ -58,6 +63,14 @@ fun DiagnosticsScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Історія діагностик")
+        }
+
+        OutlinedButton(
+            onClick = onOpenMaintenance,
+            enabled = !state.isLoading,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Обслуговування і ремонти")
         }
 
         when (val result = state.result) {
@@ -143,6 +156,26 @@ private fun ErrorBlock(
                 Button(onClick = onRetry) {
                     Text("Повторити")
                 }
+            }
+        }
+    }
+}
+
+/** Активне авто з гаража або підказка додати його. */
+@Composable
+private fun ActiveVehicleCard(vehicle: Vehicle?, onOpenGarage: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Активне авто", style = MaterialTheme.typography.titleSmall)
+            Text(
+                vehicle?.label() ?: "Не вибрано. Діагностика буде без урахування авто.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            TextButton(onClick = onOpenGarage) {
+                Text(if (vehicle == null) "Додати авто в гараж" else "Мій гараж")
             }
         }
     }

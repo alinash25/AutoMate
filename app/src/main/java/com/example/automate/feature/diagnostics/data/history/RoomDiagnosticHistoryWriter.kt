@@ -2,6 +2,7 @@ package com.example.automate.feature.diagnostics.data.history
 
 import com.example.automate.data.HistoryRepository
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
+import com.example.automate.feature.diagnostics.domain.model.VehicleContext
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticHistoryWriter
 
 /**
@@ -14,17 +15,26 @@ class RoomDiagnosticHistoryWriter(
     private val historyRepository: HistoryRepository,
 ) : DiagnosticHistoryWriter {
 
-    override suspend fun save(diagnosis: Diagnosis) {
+    override suspend fun save(diagnosis: Diagnosis, vehicle: VehicleContext) {
         historyRepository.save(
             code = diagnosis.code,
             problem = diagnosis.problem,
             severity = diagnosis.severity.name.lowercase(),
             needsService = diagnosis.needsService,
             details = formatDetails(diagnosis),
+            vehicle = formatVehicle(vehicle),
         )
     }
 
     companion object {
+
+        /** Марка, модель і рік одним рядком, або null, якщо авто не вибрано. */
+        fun formatVehicle(vehicle: VehicleContext): String? = listOfNotNull(
+            vehicle.brand?.takeIf { it.isNotBlank() },
+            vehicle.model?.takeIf { it.isNotBlank() },
+            vehicle.year?.toString(),
+        ).joinToString(" ").ifBlank { null }
+
         fun formatDetails(diagnosis: Diagnosis): String = buildString {
             appendLine("Код: ${diagnosis.code}")
             appendLine("Проблема: ${diagnosis.problem}")
