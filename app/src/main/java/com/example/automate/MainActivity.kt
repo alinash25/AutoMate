@@ -8,7 +8,6 @@ import com.example.automate.ui.theme.AutoMateTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         requestLocalNetworkIfNeeded()
         val application = applicationContext as AutoMateApplication
