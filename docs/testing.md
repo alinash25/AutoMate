@@ -62,10 +62,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 | Файл | Тестів | Що перевіряє |
 |---|---|---|
-| `feature/garage/RoomGarageRepositoryTest.kt` | 6 | перше авто активне, мапінг у домен, перевибір активного після видалення, порожній гараж, оновлення зберігає дату, перемикання авто |
-| `feature/garage/domain/VehicleRulesTest.kt` | 7 | правила форми авто (перенесено з лаб. 4) |
-| `feature/maintenance/MaintenanceViewModelTest.kt` | 4 | стан «немає авто», записи і сума активного авто, перемикання авто, додавання і видалення |
-| `feature/maintenance/domain/MaintenanceRulesTest.kt` | 6 | правила форми запису ТО (перенесено з лаб. 4) |
+| `feature/garage/RoomVehicleRepositoryTest.kt`, `GarageViewModelTest.kt` | 7 | перше авто активне, мапінг у домен, перевибір активного після видалення, порожній гараж, оновлення зберігає дату, перемикання авто |
+| `feature/garage/domain/VehicleValidationTest.kt` | 10 | правила форми авто (перенесено з лаб. 4) |
+| `feature/maintenance/MaintenanceViewModelTest.kt` | 5 | стан «немає авто», записи і сума активного авто, перемикання авто, додавання і видалення |
+| `feature/maintenance/domain/MaintenanceDateTest.kt` | 4 | правила дати запису ТО (перенесено з лаб. 4) |
 | `feature/diagnostics/presentation/ActiveVehicleContextTest.kt` | 3 | активне авто доходить до запиту й історії, порожній контекст без авто |
 
 Допоміжні класи: `util/MainDispatcherRule.kt` (підміна `Dispatchers.Main`),
@@ -87,8 +87,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### Разом
 
-**194 автоматизовані тести**: 76 backend + 107 JVM + 11 instrumented (гараж, ТО, витрати і нагадування додали 36 JVM-тестів, див. `testing-concept.md`).
-183 з них (усі, крім instrumented) виконуються без емулятора, мережі,
+**Усього тестів: 208** (76 backend + 121 JVM + 11 instrumented).
+197 з них (усі, крім instrumented) виконуються без емулятора, мережі,
 запущеного backend і API-ключів.
 
 Функціональні перевірки фінальної збірки, виправлені дефекти і умови прогону описані у
