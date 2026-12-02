@@ -61,7 +61,7 @@ class GarageViewModel(
             activeVehicleStore.activeVehicleId,
         ) { vehicles, activeId ->
             // Якщо вибраного авто немає (перший запуск або видалення), активним
-            // стає перше у списку: екран ТО завжди має контекст.
+            // стає перше у списку: екрани витрат і ТО завжди мають контекст.
             val resolvedId = activeId?.takeIf { id -> vehicles.any { it.id == id } }
                 ?: vehicles.firstOrNull()?.id
 
@@ -167,7 +167,7 @@ class GarageViewModel(
             if (state.editingId == null) {
                 val newId = repository.add(vehicle)
                 // Перше додане авто одразу стає активним, інакше користувач
-                // побачив би порожній екран ТО після додавання.
+                // побачив би порожні екрани витрат і ТО після додавання.
                 if (uiState.value.activeVehicleId == null) {
                     activeVehicleStore.setActive(newId)
                 }

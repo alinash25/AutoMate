@@ -16,6 +16,10 @@ import org.junit.runner.Description
  * [dispatcher] передається у `runTest(...)`, щоб тест і Main працювали на
  * одному планувальнику, інакше `advanceUntilIdle()` не просуває корутини
  * ViewModel.
+ *
+ * Тип поля — `TestDispatcher` (публічний інтерфейс), а не `StandardTestDispatcher`:
+ * останнє у kotlinx-coroutines-test є фабричною функцією, а не типом, тому
+ * як анотацію типу його використати не можна.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule(

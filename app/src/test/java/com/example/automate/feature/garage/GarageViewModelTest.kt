@@ -1,5 +1,6 @@
 package com.example.automate.feature.garage
 
+import com.example.automate.data.FakeDiagnosticRecordDao
 import com.example.automate.feature.garage.data.RoomVehicleRepository
 import com.example.automate.feature.garage.presentation.GarageViewModel
 import com.example.automate.util.MainDispatcherRule
@@ -18,7 +19,7 @@ class GarageViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val active = InMemoryActiveVehicleStore()
-    private val repo = RoomVehicleRepository(FakeVehicleDao())
+    private val repo = RoomVehicleRepository(FakeVehicleDao(), FakeDiagnosticRecordDao())
 
     private fun GarageViewModel.addVehicle(brand: String, mileage: String = "1000") {
         startAdding()

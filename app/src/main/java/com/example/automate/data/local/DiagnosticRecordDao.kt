@@ -18,6 +18,21 @@ interface DiagnosticRecordDao {
     @Query("SELECT * FROM diagnostic_records WHERE id = :id")
     suspend fun findById(id: Long): DiagnosticRecordEntity?
 
+    /** Записи лише для вибраного авто; null-записи (без авто) не входять. */
+    @Query(
+        "SELECT * FROM diagnostic_records WHERE vehicle_id = :vehicleId " +
+            "ORDER BY created_at DESC"
+    )
+    fun observeForVehicle(vehicleId: Long): Flow<List<DiagnosticRecordEntity>>
+
+    /**
+     * Розривʼязує записи з видаленим авто замість їх видалення: сам факт
+     * діагностики лишається в історії, бо користувач міг покладатися на цей
+     * результат і після продажу авто.
+     */
+    @Query("UPDATE diagnostic_records SET vehicle_id = NULL WHERE vehicle_id = :vehicleId")
+    suspend fun detachVehicle(vehicleId: Long)
+
     /**
      * Додає новий рядок. Стратегія конфлікту свідомо не задається: кожен
      * запуск діагностики має створювати окремий запис, а не перезаписувати

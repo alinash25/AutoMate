@@ -1,5 +1,6 @@
 package com.example.automate.feature.garage.data
 
+import com.example.automate.data.local.DiagnosticRecordDao
 import com.example.automate.data.local.VehicleDao
 import com.example.automate.data.local.VehicleEntity
 import com.example.automate.feature.garage.domain.repository.VehicleRepository
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.map
  */
 class RoomVehicleRepository(
     private val vehicleDao: VehicleDao,
+    private val diagnosticRecordDao: DiagnosticRecordDao,
 ) : VehicleRepository {
 
     override fun observeVehicles(): Flow<List<Vehicle>> =
@@ -51,9 +53,11 @@ class RoomVehicleRepository(
     /**
      * Видаляє авто.
      *
-     * Записи ТО зникають каскадом разом з авто.
+     * Записи ТО та витрат зникають каскадом разом з авто, а записи історії
+     * діагностик спершу розривʼязуються, щоб лишитися в історії без авто.
      */
     override suspend fun delete(vehicleId: Long) {
+        diagnosticRecordDao.detachVehicle(vehicleId)
         vehicleDao.deleteById(vehicleId)
     }
 }

@@ -227,14 +227,13 @@ private fun DiagnosisCard(diagnosis: Diagnosis) {
             HorizontalDivider()
 
             // Джерело показується завжди: воно пояснює, наскільки точним
-            // є розбір і звідки він узявся.
+            // є розбір, і на нього можна посилатися при зверненні за підтримкою.
             Text(
                 text = "Джерело розбору: ${sourceLabel(diagnosis.source)}",
                 style = MaterialTheme.typography.bodySmall
             )
 
-            // Ідентифікатор запиту потрібен, щоб знайти цей самий запит у логах
-            // backend при зверненні за підтримкою (дефект FT-10).
+            // Номер запиту потрібен, щоб знайти його в логах backend (DF-06).
             diagnosis.requestId?.let { requestId ->
                 Text(
                     text = "Номер запиту: $requestId",

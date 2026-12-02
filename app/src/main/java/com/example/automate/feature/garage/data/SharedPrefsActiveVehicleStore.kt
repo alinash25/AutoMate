@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * `DataStore` тут не використано свідомо: він додав би зовнішню залежність
  * заради одного `Long`, тоді як `SharedPreferences` з обгорткою над
- * `StateFlow` дає ту саму реактивність (ADR-K1).
+ * `StateFlow` дає ту саму реактивність (ADR-33).
  */
 class SharedPrefsActiveVehicleStore(context: Context) : ActiveVehicleStore {
 

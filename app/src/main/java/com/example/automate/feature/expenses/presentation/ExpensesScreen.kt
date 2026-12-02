@@ -52,16 +52,22 @@ import com.example.automate.feature.expenses.domain.model.ExpenseCategory
 import com.example.automate.feature.expenses.domain.usecase.CategoryTotal
 import com.example.automate.feature.expenses.domain.usecase.ExpensePeriod
 import com.example.automate.feature.expenses.domain.usecase.ExpenseSummary
+import com.example.automate.feature.expenses.domain.usecase.FuelConsumption
 import com.example.automate.ui.components.EmptyState
 import com.example.automate.ui.components.LabeledValue
 import com.example.automate.ui.components.SectionCard
+import com.example.automate.ui.formatConsumption
 import com.example.automate.ui.formatDate
 import com.example.automate.ui.formatKm
+import com.example.automate.ui.formatLiters
 import com.example.automate.ui.formatMoney
 import com.example.automate.ui.formatPercent
 
 /**
  * Екран витрат: зведення й аналітика вгорі, перелік витрат нижче.
+ *
+ * Середня витрата пального винесена в окрему помітну картку, бо це головна
+ * цифра, заради якої водій веде облік заправок, а не просто сума грошей.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,6 +108,8 @@ fun ExpensesScreen(
                     contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    item { FuelConsumptionCard(current.fuelConsumption) }
+
                     item {
                         PeriodSelector(
                             selected = period,
@@ -152,6 +160,80 @@ fun ExpensesScreen(
         )
     }
 }
+
+@Composable
+private fun FuelConsumptionCard(consumption: FuelConsumption) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.LocalGasStation,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+                Text(
+                    "Середня витрата пального",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+
+            when (consumption) {
+                is FuelConsumption.Calculated -> {
+                    Text(
+                        formatConsumption(consumption.litersPer100Km),
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                        ),
+                    )
+                    Text(
+                        "За ${formatKm(consumption.totalDistanceKm)} і " +
+                            "${formatLiters(consumption.totalLiters)} " +
+                            "(${pluralIntervals(consumption.intervalsUsed)} між повними заправками).",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        "Пальне в розрахунку: ${formatMoney(consumption.totalFuelCost)}, " +
+                            "${formatMoney(consumption.costPer100Km)} на 100 км.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                is FuelConsumption.NotEnoughData -> Text(
+                    text = notEnoughDataHint(consumption.reason),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+private fun notEnoughDataHint(reason: FuelConsumption.NotEnoughData.Reason): String =
+    when (reason) {
+        FuelConsumption.NotEnoughData.Reason.NO_FUEL_RECORDS ->
+            "Додайте заправки, щоб застосунок порахував витрату пального."
+
+        FuelConsumption.NotEnoughData.Reason.NEED_SECOND_FULL_TANK ->
+            "Потрібна ще одна повна заправка з указаним пробігом: витрата " +
+                "рахується за відстанню між двома повними баками."
+
+        FuelConsumption.NotEnoughData.Reason.NO_MILEAGE ->
+            "У заправок не вказано пробіг, тому відстань невідома. Додайте " +
+                "пробіг на момент заправки."
+
+        FuelConsumption.NotEnoughData.Reason.ZERO_DISTANCE ->
+            "Між заправками немає пройденої відстані. Перевірте введений пробіг."
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -254,7 +336,10 @@ private fun ExpenseRow(
                 Text(
                     buildString {
                         append(formatDate(expense.spentAt))
-                        expense.mileageKm?.let { append(" · ").append(formatKm(it)) }
+                        expense.liters?.let { append(" · ").append(formatLiters(it)) }
+                        if (expense.category == ExpenseCategory.FUEL) {
+                            append(if (expense.isFullTank) " · повний бак" else " · часткова")
+                        }
                         expense.note?.takeIf { it.isNotBlank() }
                             ?.let { append(" · ").append(it) }
                     },
@@ -292,4 +377,19 @@ private fun AlertDialogDelete(
         confirmButton = { TextButton(onClick = onConfirm) { Text("Видалити") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Скасувати") } },
     )
+}
+
+/**
+ * Українська множина для слова «інтервал»: 1 інтервал, 2 інтервали, 5 інтервалів.
+ */
+private fun pluralIntervals(count: Int): String {
+    val n = count % 100
+    val n1 = count % 10
+    val word = when {
+        n in 11..14 -> "інтервалів"
+        n1 == 1 -> "інтервал"
+        n1 in 2..4 -> "інтервали"
+        else -> "інтервалів"
+    }
+    return "$count $word"
 }

@@ -3,6 +3,7 @@ package com.example.automate.di
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.automate.feature.assistance.presentation.AssistanceViewModel
 import com.example.automate.feature.diagnostics.presentation.DiagnosticsViewModel
 import com.example.automate.feature.expenses.presentation.ExpensesViewModel
 import com.example.automate.feature.garage.presentation.GarageViewModel
@@ -30,7 +31,12 @@ fun historyViewModelFactory(container: AppContainer): ViewModelProvider.Factory 
 
 fun garageViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
-        initializer { GarageViewModel(container.vehicleRepository, container.activeVehicleStore) }
+        initializer {
+            GarageViewModel(
+                repository = container.vehicleRepository,
+                activeVehicleStore = container.activeVehicleStore,
+            )
+        }
     }
 
 fun maintenanceViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
@@ -53,6 +59,12 @@ fun expensesViewModelFactory(container: AppContainer): ViewModelProvider.Factory
                 vehicleRepository = container.vehicleRepository,
                 activeVehicleStore = container.activeVehicleStore,
                 summarize = container.summarizeExpenses,
+                calculateFuel = container.calculateFuelConsumption,
             )
         }
+    }
+
+fun assistanceViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer { AssistanceViewModel(container.assistanceRepository) }
     }

@@ -19,6 +19,6 @@ interface VehicleRepository {
     /** Оновлює пробіг, лише якщо нове значення більше за збережене. */
     suspend fun bumpMileage(vehicleId: Long, mileageKm: Int)
 
-    /** Видаляє авто разом з його журналом ТО (каскад). */
+    /** Видаляє авто; ТО і витрати каскадом, історія діагностик розвʼязується. */
     suspend fun delete(vehicleId: Long)
 }

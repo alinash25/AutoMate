@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.automate.feature.expenses.domain.repository.ExpenseRepository
 import com.example.automate.feature.expenses.domain.model.Expense
 import com.example.automate.feature.expenses.domain.model.ExpenseCategory
+import com.example.automate.feature.expenses.domain.usecase.CalculateFuelConsumptionUseCase
 import com.example.automate.feature.expenses.domain.usecase.ExpensePeriod
 import com.example.automate.feature.expenses.domain.usecase.ExpenseSummary
+import com.example.automate.feature.expenses.domain.usecase.FuelConsumption
 import com.example.automate.feature.expenses.domain.usecase.SummarizeExpensesUseCase
 import com.example.automate.feature.garage.domain.repository.ActiveVehicleStore
 import com.example.automate.feature.garage.domain.repository.VehicleRepository
@@ -31,6 +33,7 @@ sealed interface ExpensesUiState {
         val vehicle: Vehicle,
         val expenses: List<Expense>,
         val summary: ExpenseSummary,
+        val fuelConsumption: FuelConsumption,
     ) : ExpensesUiState
 }
 
@@ -38,9 +41,12 @@ sealed interface ExpensesUiState {
 data class ExpenseFormState(
     val category: ExpenseCategory = ExpenseCategory.FUEL,
     val amount: String = "",
+    val liters: String = "",
     val mileage: String = "",
+    val isFullTank: Boolean = true,
     val note: String = "",
     val amountError: String? = null,
+    val litersError: String? = null,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
 )
@@ -57,6 +63,7 @@ class ExpensesViewModel(
     private val vehicleRepository: VehicleRepository,
     private val activeVehicleStore: ActiveVehicleStore,
     private val summarize: SummarizeExpensesUseCase,
+    private val calculateFuel: CalculateFuelConsumptionUseCase,
 ) : ViewModel() {
 
     private val _period = MutableStateFlow(ExpensePeriod.MONTH)
@@ -84,6 +91,7 @@ class ExpensesViewModel(
                                     period = period,
                                     nowMillis = System.currentTimeMillis(),
                                 ),
+                                fuelConsumption = calculateFuel(expenses),
                             )
                         }
                     }
@@ -108,7 +116,7 @@ class ExpensesViewModel(
     }
 
     fun onCategoryChange(value: ExpenseCategory) {
-        _form.value = _form.value.copy(category = value)
+        _form.value = _form.value.copy(category = value, litersError = null)
     }
 
     fun onAmountChange(value: String) {
@@ -118,8 +126,19 @@ class ExpensesViewModel(
         )
     }
 
+    fun onLitersChange(value: String) {
+        _form.value = _form.value.copy(
+            liters = value.filter { it.isDigit() || it == '.' || it == ',' }.take(7),
+            litersError = null,
+        )
+    }
+
     fun onMileageChange(value: String) {
         _form.value = _form.value.copy(mileage = value.filter { it.isDigit() }.take(7))
+    }
+
+    fun onFullTankChange(value: Boolean) {
+        _form.value = _form.value.copy(isFullTank = value)
     }
 
     fun onNoteChange(value: String) {
@@ -127,26 +146,34 @@ class ExpensesViewModel(
     }
 
     /**
-     * Перевіряє суму і зберігає витрату; більший пробіг оновлює авто в гаражі.
+     * Зберігає витрату.
+     *
+     * Для заправки літри обовʼязкові: без них запис не дасть нічого для
+     * розрахунку витрати пального, а користувач вважав би, що дані враховано.
      */
     fun save() {
         val state = _form.value
         val content = uiState.value as? ExpensesUiState.Content ?: return
 
         val amount = state.amount.replace(',', '.').toDoubleOrNull()
+        val liters = state.liters.replace(',', '.').toDoubleOrNull()
 
         var amountError: String? = null
+        var litersError: String? = null
 
         if (amount == null || amount <= 0) {
             amountError = "Вкажіть суму більшу за нуль"
         }
+        if (state.category.requiresLiters && (liters == null || liters <= 0)) {
+            litersError = "Для заправки вкажіть кількість літрів"
+        }
 
-        if (amountError != null) {
-            _form.value = state.copy(amountError = amountError)
+        if (amountError != null || litersError != null) {
+            _form.value = state.copy(amountError = amountError, litersError = litersError)
             return
         }
 
-        _form.value = state.copy(isSaving = true, amountError = null)
+        _form.value = state.copy(isSaving = true, amountError = null, litersError = null)
 
         viewModelScope.launch {
             val mileage = state.mileage.toIntOrNull()
@@ -158,8 +185,8 @@ class ExpensesViewModel(
                     amount = amount ?: 0.0,
                     spentAt = System.currentTimeMillis(),
                     mileageKm = mileage,
-                    liters = null,
-                    isFullTank = false,
+                    liters = liters.takeIf { state.category.requiresLiters },
+                    isFullTank = state.category.requiresLiters && state.isFullTank,
                     note = state.note,
                 )
             )

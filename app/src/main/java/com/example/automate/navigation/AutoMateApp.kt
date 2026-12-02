@@ -22,11 +22,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.automate.di.AppContainer
+import com.example.automate.di.assistanceViewModelFactory
 import com.example.automate.di.diagnosticsViewModelFactory
 import com.example.automate.di.expensesViewModelFactory
 import com.example.automate.di.garageViewModelFactory
 import com.example.automate.di.historyViewModelFactory
 import com.example.automate.di.maintenanceViewModelFactory
+import com.example.automate.feature.assistance.presentation.AssistanceFormScreen
+import com.example.automate.feature.assistance.presentation.AssistanceScreen
+import com.example.automate.feature.assistance.presentation.AssistanceViewModel
 import com.example.automate.feature.diagnostics.presentation.DiagnosticsScreen
 import com.example.automate.feature.diagnostics.presentation.DiagnosticsViewModel
 import com.example.automate.feature.expenses.presentation.ExpenseFormScreen
@@ -45,7 +49,7 @@ import com.example.automate.ui.RecordDetailScreen
 /**
  * Головний каркас застосунку з нижньою навігацією.
  *
- * Нижня панель показується лише на кореневих розділах. На екранах форм і
+ * Нижня панель показується лише на пʼяти кореневих розділах. На екранах форм і
  * деталей вона ховається, щоб не плутати користувача «вкладками» під час
  * заповнення даних.
  */
@@ -167,6 +171,22 @@ fun AutoMateApp(container: AppContainer) {
                 )
             }
 
+            // --- Допомога ---
+            composable(BottomDestination.ASSISTANCE.route) { entry ->
+                val viewModel = assistanceViewModel(entry, container, navController)
+                AssistanceScreen(
+                    viewModel = viewModel,
+                    onAddContact = { navController.navigate(Routes.ASSISTANCE_ADD) },
+                )
+            }
+            composable(Routes.ASSISTANCE_ADD) {
+                val viewModel = assistanceGraphViewModel(container, navController)
+                AssistanceFormScreen(
+                    viewModel = viewModel,
+                    onDone = { navController.popBackStack() },
+                )
+            }
+
             // --- Історія діагностик (поверх вкладки діагностики) ---
             composable(Routes.HISTORY) {
                 val viewModel: HistoryViewModel =
@@ -252,4 +272,20 @@ private fun expensesGraphViewModel(
 ): ExpensesViewModel {
     val owner = remember { navController.getBackStackEntry(BottomDestination.EXPENSES.route) }
     return viewModel(viewModelStoreOwner = owner, factory = expensesViewModelFactory(container))
+}
+
+@Composable
+private fun assistanceViewModel(
+    entry: androidx.navigation.NavBackStackEntry,
+    container: AppContainer,
+    navController: androidx.navigation.NavController,
+): AssistanceViewModel = viewModel(factory = assistanceViewModelFactory(container))
+
+@Composable
+private fun assistanceGraphViewModel(
+    container: AppContainer,
+    navController: androidx.navigation.NavController,
+): AssistanceViewModel {
+    val owner = remember { navController.getBackStackEntry(BottomDestination.ASSISTANCE.route) }
+    return viewModel(viewModelStoreOwner = owner, factory = assistanceViewModelFactory(container))
 }

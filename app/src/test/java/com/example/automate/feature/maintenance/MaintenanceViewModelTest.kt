@@ -1,5 +1,6 @@
 package com.example.automate.feature.maintenance
 
+import com.example.automate.data.FakeDiagnosticRecordDao
 import com.example.automate.feature.garage.FakeVehicleDao
 import com.example.automate.feature.garage.InMemoryActiveVehicleStore
 import com.example.automate.feature.garage.data.RoomVehicleRepository
@@ -57,7 +58,7 @@ class MaintenanceViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val garage = RoomVehicleRepository(FakeVehicleDao())
+    private val garage = RoomVehicleRepository(FakeVehicleDao(), FakeDiagnosticRecordDao())
     private val active = InMemoryActiveVehicleStore()
     private val journal = FakeMaintenanceRepository()
 

@@ -113,6 +113,49 @@ fun ExpenseFormScreen(
                 )
             }
 
+            // Поля пального зʼявляються лише для заправки: решті категорій літри
+            // і повний бак не потрібні, і показувати їх усім означало б плутати.
+            if (form.category.requiresLiters) {
+                SectionCard(
+                    title = "Заправка",
+                    subtitle = "Для розрахунку витрати пального потрібні літри " +
+                        "і пробіг двох повних заправок",
+                ) {
+                    OutlinedTextField(
+                        value = form.liters,
+                        onValueChange = viewModel::onLitersChange,
+                        label = { Text("Літри") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        isError = form.litersError != null,
+                        supportingText = form.litersError?.let { { Text(it) } },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Заправив до повного бака",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Text(
+                                "Лише повні заправки беруть участь у розрахунку витрати",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = form.isFullTank,
+                            onCheckedChange = viewModel::onFullTankChange,
+                        )
+                    }
+                }
+            }
+
             SectionCard(title = "Нотатка", subtitle = "Необовʼязково") {
                 OutlinedTextField(
                     value = form.note,

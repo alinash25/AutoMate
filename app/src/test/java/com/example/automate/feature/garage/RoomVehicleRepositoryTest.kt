@@ -1,5 +1,7 @@
 package com.example.automate.feature.garage
 
+import com.example.automate.data.FakeDiagnosticRecordDao
+import com.example.automate.data.local.DiagnosticRecordEntity
 import com.example.automate.feature.garage.data.RoomVehicleRepository
 import com.example.automate.feature.garage.domain.model.FuelType
 import com.example.automate.feature.garage.domain.model.Vehicle
@@ -13,7 +15,8 @@ import org.junit.Test
 class RoomVehicleRepositoryTest {
 
     private val vehicleDao = FakeVehicleDao()
-    private val repo = RoomVehicleRepository(vehicleDao)
+    private val diagnosticDao = FakeDiagnosticRecordDao()
+    private val repo = RoomVehicleRepository(vehicleDao, diagnosticDao)
 
     private fun vehicle(brand: String, createdAt: Long, mileage: Int = 100_000) = Vehicle(
         brand = brand, model = "X", year = 2015, mileageKm = mileage, plate = " AA1234BB ",
@@ -47,9 +50,17 @@ class RoomVehicleRepositoryTest {
     }
 
     @Test
-    fun `deleted vehicle is gone`() = runTest {
+    fun `deleting vehicle keeps its diagnostic history detached`() = runTest {
         val id = repo.add(vehicle("Mazda", 1))
+        diagnosticDao.insert(
+            DiagnosticRecordEntity(
+                createdAt = 5, code = "P0301", inputSummary = "Код P0301", resultSummary = "x",
+                resultDetails = "x", severity = "medium", needsService = true, vehicleId = id,
+            )
+        )
         repo.delete(id)
         assertNull(repo.find(id))
+        val record = diagnosticDao.observeAll().first().single()
+        assertNull(record.vehicleId)
     }
 }

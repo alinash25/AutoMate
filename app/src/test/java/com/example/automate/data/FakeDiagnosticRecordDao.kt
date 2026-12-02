@@ -20,6 +20,17 @@ class FakeDiagnosticRecordDao : DiagnosticRecordDao {
     override fun observeAll(): Flow<List<DiagnosticRecordEntity>> =
         storage.map { records -> records.sortedByDescending { it.createdAt } }
 
+    override fun observeForVehicle(vehicleId: Long): Flow<List<DiagnosticRecordEntity>> =
+        storage.map { records ->
+            records.filter { it.vehicleId == vehicleId }.sortedByDescending { it.createdAt }
+        }
+
+    override suspend fun detachVehicle(vehicleId: Long) {
+        storage.value = storage.value.map {
+            if (it.vehicleId == vehicleId) it.copy(vehicleId = null) else it
+        }
+    }
+
     override suspend fun findById(id: Long): DiagnosticRecordEntity? =
         storage.value.firstOrNull { it.id == id }
 

@@ -2,6 +2,7 @@ package com.example.automate.data.local
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
@@ -14,7 +15,10 @@ import androidx.room.PrimaryKey
  * для екрана деталей. Такий поділ дозволяє показати список без читання довгих
  * текстів.
  */
-@Entity(tableName = "diagnostic_records")
+@Entity(
+    tableName = "diagnostic_records",
+    indices = [Index(value = ["vehicle_id"])],
+)
 data class DiagnosticRecordEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
@@ -48,6 +52,17 @@ data class DiagnosticRecordEntity(
      * якщо користувач їх не вказував. Колонка додана у версії схеми 2.
      */
     val vehicle: String? = null,
+
+    /**
+     * Ідентифікатор авто з гаража, якого стосується діагностика, або null для
+     * записів, зроблених до появи гаража. Колонка додана у версії схеми 3.
+     *
+     * Звичайна колонка без `ForeignKey`: запис історії має сенс і після
+     * видалення авто, бо це факт, що діагностика відбулася. Видалення авто
+     * лише розривʼязує звʼязок (`SET NULL` вручну в репозиторії).
+     */
+    @ColumnInfo(name = "vehicle_id")
+    val vehicleId: Long? = null,
 
     /** Стан обробки. У базовому рівні завжди [STATUS_READY]. */
     val status: String = STATUS_READY,

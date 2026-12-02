@@ -12,7 +12,7 @@ import kotlinx.coroutines.delay
  * Друга реалізація того самого контракту: працює без мережі й без backend.
  *
  * Використовується у тестах і в режимі локальної розробки
- * (`AppContainer.USE_FAKE_DIAGNOSTICS = false`). Має два режими: «успіх» і
+ * (`AppContainer.USE_FAKE_DIAGNOSTICS = true`). Має два режими: «успіх» і
  * «помилка», тому поведінку інтерфейсу при збої можна показати без вимикання
  * сервера.
  */
@@ -43,19 +43,10 @@ class FakeDiagnosticsRepository(
 
     private fun defaultDiagnosis(code: String) = Diagnosis(
         code = code,
-        problem = "Ефективність каталітичного нейтралізатора нижча за поріг (банк 1).",
-        possibleCauses = listOf(
-            "Зношений каталітичний нейтралізатор",
-            "Несправний лямбда-зонд після каталізатора",
-            "Витік у випускній системі перед датчиком",
-            "Пропуски запалювання, що перегрівають каталізатор",
-        ),
+        problem = "Тестовий розбір коду $code",
+        possibleCauses = listOf("Тестова причина"),
         severity = Severity.MEDIUM,
-        recommendations = listOf(
-            "Перевірити показання лямбда-зондів до і після каталізатора",
-            "Оглянути випускну систему на предмет витоків",
-            "Виключити пропуски запалювання перед заміною каталізатора",
-        ),
+        recommendations = listOf("Тестова рекомендація"),
         needsService = true,
         source = DiagnosisSource.MOCK,
         requestId = "fake-request",

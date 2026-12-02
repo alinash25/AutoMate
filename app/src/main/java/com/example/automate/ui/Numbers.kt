@@ -65,3 +65,19 @@ private fun dayWord(days: Int): String {
         else -> "днів"
     }
 }
+
+/** Витрата пального: «7,4 л/100 км». */
+fun formatConsumption(litersPer100Km: Double): String =
+    "${formatDecimal(litersPer100Km, 1)} л/100 км"
+
+/** Обʼєм пального: «48,2 л». */
+fun formatLiters(liters: Double): String = "${formatDecimal(liters, 2)} л"
+
+/**
+ * Дробове число з комою як десятковим розділювачем.
+ *
+ * Кома, а не точка: в українському записі десятковий розділювач це кома, і
+ * «7.4 л/100 км» на екрані читається як помилка форматування.
+ */
+fun formatDecimal(value: Double, digits: Int): String =
+    String.format(ukraine, "%.${digits}f", value).replace('.', ',')
