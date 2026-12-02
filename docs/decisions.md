@@ -275,7 +275,7 @@ Backend: `asyncio.wait_for` з `AUTOMATE_PROVIDER_TIMEOUT_SECONDS` (типово
 **Рішення.** Методичка вимагає рефакторити один сценарій, і ним лишається
 діагностика (варіанти А і Б). Гараж і журнал ТО, додані в лаб. 4, переведено
 на ту саму схему: `feature/garage` і `feature/maintenance` з доменними
-моделями, інтерфейсами `GarageRepository`, `ActiveVehicleIdStore`,
+моделями, інтерфейсами `VehicleRepository`, `ActiveVehicleStore`,
 `MaintenanceRepository` і реалізаціями над Room, які створює `AppContainer`.
 
 **Причина.** У лаб. 4 екрани гаража працювали з `VehicleEntity` напряму, а
@@ -283,7 +283,7 @@ ViewModel діставали репозиторії з `AutoMateApplication` (т
 D-11, що й в історії). Без інтерфейсів логіку «перше авто стає активним» і
 «після видалення активним стає найстаріше» неможливо було перевірити без Room.
 
-**Наслідок.** `RoomGarageRepositoryTest` і `MaintenanceViewModelTest` працюють
+**Наслідок.** `RoomVehicleRepositoryTest` і `MaintenanceViewModelTest` працюють
 на fake DAO та fake-журналі, без емулятора. Діагностика отримує активне авто
 як `Flow<Vehicle?>` через конструктор і перетворює його на `VehicleContext`;
 `DiagnosticsViewModel` не знає, що за ним стоять Room і SharedPreferences.

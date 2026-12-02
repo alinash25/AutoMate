@@ -52,10 +52,10 @@ pytest tests -q
 
 | Файл | Тестів | Що перевіряє |
 |---|---|---|
-| `feature/garage/RoomGarageRepositoryTest.kt` | 6 | перше авто активне, мапінг у домен, перевибір активного після видалення, порожній гараж, оновлення зберігає дату, перемикання авто |
-| `feature/garage/domain/VehicleRulesTest.kt` | 7 | правила форми авто (перенесено з лаб. 4) |
-| `feature/maintenance/MaintenanceViewModelTest.kt` | 4 | стан «немає авто», записи і сума активного авто, перемикання авто, додавання і видалення |
-| `feature/maintenance/domain/MaintenanceRulesTest.kt` | 6 | правила форми запису ТО (перенесено з лаб. 4) |
+| `feature/garage/RoomVehicleRepositoryTest.kt`, `GarageViewModelTest.kt` | 7 | перше авто активне, мапінг у домен, перевибір активного після видалення, порожній гараж, оновлення зберігає дату, перемикання авто |
+| `feature/garage/domain/VehicleValidationTest.kt` | 10 | правила форми авто (перенесено з лаб. 4) |
+| `feature/maintenance/MaintenanceViewModelTest.kt` | 5 | стан «немає авто», записи і сума активного авто, перемикання авто, додавання і видалення |
+| `feature/maintenance/domain/MaintenanceDateTest.kt` | 4 | правила дати запису ТО (перенесено з лаб. 4) |
 | `feature/diagnostics/presentation/ActiveVehicleContextTest.kt` | 3 | активне авто доходить до запиту й історії, порожній контекст без авто |
 
 Допоміжні класи: `util/MainDispatcherRule.kt` (підміна `Dispatchers.Main`),
@@ -71,8 +71,8 @@ pytest tests -q
 
 ### Разом
 
-**125 автоматизованих тестів**: 42 backend + 76 JVM + 7 instrumented.
-118 з них (усі, крім instrumented) виконуються без емулятора, мережі й ключів.
+**Усього тестів: 126** (42 backend + 77 JVM + 7 instrumented).
+119 з них (усі, крім instrumented) виконуються без емулятора, мережі й ключів.
 
 ## Baseline: поведінка до рефакторингу
 
