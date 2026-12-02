@@ -14,7 +14,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
 import com.example.automate.feature.diagnostics.domain.model.DiagnosticError
 import com.example.automate.feature.garage.domain.model.Vehicle
+import com.example.automate.ui.components.StatusChip
 import com.example.automate.ui.formatMileage
+import com.example.automate.ui.severityAppearance
 import com.example.automate.ui.severityLabel
 import com.example.automate.ui.sourceLabel
 
@@ -192,9 +194,11 @@ private fun DiagnosisCard(diagnosis: Diagnosis) {
             Text(diagnosis.code, style = MaterialTheme.typography.titleLarge)
             Text(diagnosis.problem, style = MaterialTheme.typography.bodyLarge)
 
-            Text(
+            val appearance = severityAppearance(diagnosis.severity)
+            StatusChip(
                 text = "Серйозність: ${severityLabel(diagnosis.severity.name.lowercase())}",
-                style = MaterialTheme.typography.bodyMedium
+                containerColor = appearance.container,
+                contentColor = appearance.content,
             )
 
             if (diagnosis.possibleCauses.isNotEmpty()) {

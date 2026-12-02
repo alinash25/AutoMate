@@ -34,3 +34,34 @@ internal fun groupDigits(value: Int): String {
     val digits = abs(value).toString().reversed().chunked(3).joinToString("\u202F").reversed()
     return if (value < 0) "-$digits" else digits
 }
+
+/** Відсоток частки: «34 %». */
+fun formatPercent(share: Double): String = "${(share * 100).roundToInt()} %"
+
+/**
+ * Залишок до обслуговування у словах.
+ *
+ * Відʼємні значення показуються як прострочення, бо «-500 км» водієві нічого
+ * не каже, а «прострочено на 500 км» каже.
+ */
+fun formatKmLeft(kmLeft: Int): String = when {
+    kmLeft < 0 -> "прострочено на ${groupDigits(abs(kmLeft))} км"
+    else -> "ще ${groupDigits(kmLeft)} км"
+}
+
+fun formatDaysLeft(daysLeft: Int): String = when {
+    daysLeft < 0 -> "прострочено на ${abs(daysLeft)} ${dayWord(abs(daysLeft))}"
+    else -> "ще $daysLeft ${dayWord(daysLeft)}"
+}
+
+/** Українські форми слова «день» за правилом числівників. */
+private fun dayWord(days: Int): String {
+    val mod100 = days % 100
+    val mod10 = days % 10
+    return when {
+        mod100 in 11..14 -> "днів"
+        mod10 == 1 -> "день"
+        mod10 in 2..4 -> "дні"
+        else -> "днів"
+    }
+}

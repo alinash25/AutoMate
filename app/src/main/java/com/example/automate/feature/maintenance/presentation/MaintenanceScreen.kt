@@ -39,13 +39,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.automate.feature.maintenance.domain.model.MaintenanceRecord
+import com.example.automate.feature.maintenance.domain.usecase.ReminderStatus
+import com.example.automate.feature.maintenance.domain.usecase.ServiceReminder
 import com.example.automate.ui.components.EmptyState
 import com.example.automate.ui.components.LabeledValue
 import com.example.automate.ui.components.SectionCard
+import com.example.automate.ui.components.StatusChip
 import com.example.automate.ui.formatDate
+import com.example.automate.ui.formatDaysLeft
 import com.example.automate.ui.formatKm
+import com.example.automate.ui.formatKmLeft
 import com.example.automate.ui.formatMileage
 import com.example.automate.ui.formatMoney
+import com.example.automate.ui.reminderAppearance
+import com.example.automate.ui.reminderStatusLabel
 
 /**
  * Екран обслуговування: нагадування вгорі, виконані роботи нижче.
@@ -81,8 +88,8 @@ fun MaintenanceScreen(
                 MaintenanceUiState.NoVehicle -> EmptyState(
                     icon = Icons.Filled.DirectionsCar,
                     title = "Спочатку додайте авто",
-                    description = "Журнал робіт і ремонтів ведеться для конкретного " +
-                        "автомобіля.",
+                    description = "Нагадування про заміну масла, фільтрів і ГРМ " +
+                        "рахуються від пробігу конкретного автомобіля.",
                     actionLabel = "Відкрити гараж",
                     onAction = onOpenGarage,
                     modifier = Modifier.align(Alignment.Center),
@@ -112,6 +119,18 @@ fun MaintenanceScreen(
 
                     item {
                         Text(
+                            "Нагадування",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+
+                    items(current.reminders, key = { it.type.name }) { reminder ->
+                        ReminderCard(reminder)
+                    }
+
+                    item {
+                        Text(
                             "Виконані роботи",
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(top = 16.dp),
@@ -121,7 +140,8 @@ fun MaintenanceScreen(
                     if (current.records.isEmpty()) {
                         item {
                             Text(
-                                "Записів ще немає. Додайте першу виконану роботу.",
+                                "Записів ще немає. Додайте виконану роботу, щоб " +
+                                    "застосунок почав рахувати інтервали.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -145,7 +165,9 @@ fun MaintenanceScreen(
             title = { Text("Видалити запис?") },
             text = {
                 Text(
-                    "${record.type.label} на пробігу ${formatKm(record.mileageKm)}."
+                    "${record.type.label} на пробігу ${formatKm(record.mileageKm)}. " +
+                        "Після видалення нагадування для цього типу роботи " +
+                        "буде перераховано."
                 )
             },
             confirmButton = {
@@ -160,6 +182,80 @@ fun MaintenanceScreen(
                 TextButton(onClick = { pendingDelete = null }) { Text("Скасувати") }
             },
         )
+    }
+}
+
+@Composable
+private fun ReminderCard(reminder: ServiceReminder) {
+    val appearance = reminderAppearance(reminder.status)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = appearance.container),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = appearance.icon,
+                        contentDescription = null,
+                        tint = appearance.content,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        reminder.type.label,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = appearance.content,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+                StatusChip(
+                    text = reminderStatusLabel(reminder.status),
+                    containerColor = appearance.content.copy(alpha = 0.14f),
+                    contentColor = appearance.content,
+                )
+            }
+
+            if (reminder.status == ReminderStatus.UNKNOWN) {
+                Text(
+                    "Немає жодного запису про цю роботу, тому інтервал ще " +
+                        "не відлічується.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = appearance.content,
+                )
+            } else {
+                reminder.kmLeft?.let { km ->
+                    Text(
+                        "За пробігом: ${formatKmLeft(km)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = appearance.content,
+                    )
+                }
+                reminder.daysLeft?.let { days ->
+                    Text(
+                        "За часом: ${formatDaysLeft(days)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = appearance.content,
+                    )
+                }
+                reminder.lastPerformedAt?.let { at ->
+                    Text(
+                        "Останній раз: ${formatDate(at)}" +
+                            (reminder.lastMileageKm?.let { ", ${formatKm(it)}" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = appearance.content,
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -76,7 +76,10 @@ fun MaintenanceFormScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SectionCard(title = "Тип роботи") {
+            SectionCard(
+                title = "Тип роботи",
+                subtitle = "Від типу залежить інтервал наступного нагадування",
+            ) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -89,6 +92,13 @@ fun MaintenanceFormScreen(
                         )
                     }
                 }
+
+                val interval = buildIntervalHint(form.type)
+                Text(
+                    interval,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             SectionCard(title = "Показання і вартість") {
@@ -158,5 +168,21 @@ fun MaintenanceFormScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Зберегти запис") }
         }
+    }
+}
+
+/** Підказка про інтервал вибраного типу роботи. */
+private fun buildIntervalHint(type: MaintenanceType): String {
+    val km = type.intervalKm
+    val months = type.intervalMonths
+
+    return when {
+        km != null && months != null ->
+            "Орієнтовний інтервал: ${formatKm(km)} або $months міс., " +
+                "залежно від того, що настане раніше."
+
+        km != null -> "Орієнтовний інтервал: ${formatKm(km)}."
+        months != null -> "Орієнтовний інтервал: $months міс."
+        else -> "Для цього типу роботи нагадування не створюється."
     }
 }

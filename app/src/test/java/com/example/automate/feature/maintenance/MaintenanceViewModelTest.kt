@@ -7,6 +7,7 @@ import com.example.automate.feature.garage.domain.model.FuelType
 import com.example.automate.feature.garage.domain.model.Vehicle
 import com.example.automate.feature.maintenance.domain.model.MaintenanceRecord
 import com.example.automate.feature.maintenance.domain.model.MaintenanceType
+import com.example.automate.feature.maintenance.domain.usecase.ComputeServiceRemindersUseCase
 import com.example.automate.feature.maintenance.domain.repository.MaintenanceRepository
 import com.example.automate.feature.maintenance.presentation.MaintenanceUiState
 import com.example.automate.feature.maintenance.presentation.MaintenanceViewModel
@@ -60,7 +61,7 @@ class MaintenanceViewModelTest {
     private val active = InMemoryActiveVehicleStore()
     private val journal = FakeMaintenanceRepository()
 
-    private fun viewModel() = MaintenanceViewModel(journal, garage, active)
+    private fun viewModel() = MaintenanceViewModel(journal, garage, active, ComputeServiceRemindersUseCase())
 
     private suspend fun addCar(brand: String, km: Int = 1000): Long = garage.add(
         Vehicle(

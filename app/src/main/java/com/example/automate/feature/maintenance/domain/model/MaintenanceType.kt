@@ -1,25 +1,37 @@
 package com.example.automate.feature.maintenance.domain.model
 
 /**
- * Тип роботи з технічного обслуговування. Інтервали для нагадувань
- * додаються разом із самими нагадуваннями.
+ * Тип роботи з технічного обслуговування.
+ *
+ * Інтервали взято як типові сервісні рекомендації і вони свідомо прив'язані до
+ * типу роботи, а не до конкретної моделі авто: застосунок не має бази
+ * регламентів виробників, тому показує орієнтир, а не припис. Це зафіксовано як
+ * обмеження в `docs/known-limitations.md`.
  */
-enum class MaintenanceType(val label: String) {
-    OIL_CHANGE("Заміна масла і фільтра"),
-    AIR_FILTER("Повітряний фільтр"),
-    CABIN_FILTER("Салонний фільтр"),
-    FUEL_FILTER("Паливний фільтр"),
-    BRAKE_PADS("Гальмівні колодки"),
-    BRAKE_FLUID("Гальмівна рідина"),
-    TIMING_BELT("Ремінь ГРМ"),
-    SPARK_PLUGS("Свічки запалювання"),
-    COOLANT("Охолоджувальна рідина"),
-    TRANSMISSION_OIL("Масло АКП або МКП"),
-    TIRES_SEASONAL("Сезонна заміна шин"),
-    TECH_INSPECTION("Технічний огляд"),
-    REPAIR("Ремонт"),
-    OTHER("Інше"),
+enum class MaintenanceType(
+    val label: String,
+    val intervalKm: Int?,
+    val intervalMonths: Int?,
+) {
+    OIL_CHANGE("Заміна масла і фільтра", 10_000, 12),
+    AIR_FILTER("Повітряний фільтр", 20_000, 24),
+    CABIN_FILTER("Салонний фільтр", 15_000, 12),
+    FUEL_FILTER("Паливний фільтр", 30_000, 36),
+    BRAKE_PADS("Гальмівні колодки", 40_000, null),
+    BRAKE_FLUID("Гальмівна рідина", 60_000, 24),
+    TIMING_BELT("Ремінь ГРМ", 90_000, 72),
+    SPARK_PLUGS("Свічки запалювання", 40_000, 48),
+    COOLANT("Охолоджувальна рідина", 80_000, 48),
+    TRANSMISSION_OIL("Масло АКП або МКП", 60_000, 48),
+    TIRES_SEASONAL("Сезонна заміна шин", null, 6),
+    TECH_INSPECTION("Технічний огляд", null, 12),
+    REPAIR("Ремонт", null, null),
+    OTHER("Інше", null, null),
     ;
+
+    /** Чи має сенс нагадування для цього типу роботи. */
+    val isTracked: Boolean
+        get() = intervalKm != null || intervalMonths != null
 
     companion object {
         fun fromStorage(raw: String?): MaintenanceType =

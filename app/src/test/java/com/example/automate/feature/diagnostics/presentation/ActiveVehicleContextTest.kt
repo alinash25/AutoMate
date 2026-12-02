@@ -71,8 +71,8 @@ class VehiclePrefillTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val mazda = Vehicle(1, "Mazda", "3", 2015, 120_000, null, FuelKind.PETROL, 0)
-    private val skoda = Vehicle(2, "Skoda", "Octavia", null, 80_000, null, FuelKind.DIESEL, 1)
+    private val mazda = Vehicle(1, "Mazda", "3", 2015, 120_000, null, null, FuelType.PETROL, null, 0)
+    private val skoda = Vehicle(2, "Skoda", "Octavia", null, 80_000, null, null, FuelType.DIESEL, null, 1)
 
     @Test
     fun `active vehicle fills brand, model and year fields`() = runTest(mainDispatcherRule.dispatcher) {

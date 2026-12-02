@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.automate.feature.diagnostics.presentation.DiagnosticsViewModel
+import com.example.automate.feature.expenses.presentation.ExpensesViewModel
 import com.example.automate.feature.garage.presentation.GarageViewModel
 import com.example.automate.feature.maintenance.presentation.MaintenanceViewModel
 import com.example.automate.ui.HistoryViewModel
@@ -39,6 +40,19 @@ fun maintenanceViewModelFactory(container: AppContainer): ViewModelProvider.Fact
                 repository = container.maintenanceRepository,
                 vehicleRepository = container.vehicleRepository,
                 activeVehicleStore = container.activeVehicleStore,
+                computeReminders = container.computeServiceReminders,
+            )
+        }
+    }
+
+fun expensesViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            ExpensesViewModel(
+                repository = container.expenseRepository,
+                vehicleRepository = container.vehicleRepository,
+                activeVehicleStore = container.activeVehicleStore,
+                summarize = container.summarizeExpenses,
             )
         }
     }

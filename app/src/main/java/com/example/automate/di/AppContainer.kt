@@ -10,6 +10,10 @@ import com.example.automate.feature.diagnostics.data.repository.RemoteDiagnostic
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticHistoryWriter
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticsRepository
 import com.example.automate.feature.diagnostics.domain.usecase.AnalyzeObdCodeUseCase
+import com.example.automate.feature.expenses.data.RoomExpenseRepository
+import com.example.automate.feature.expenses.domain.repository.ExpenseRepository
+import com.example.automate.feature.expenses.domain.usecase.SummarizeExpensesUseCase
+import com.example.automate.feature.maintenance.domain.usecase.ComputeServiceRemindersUseCase
 import com.example.automate.feature.garage.data.RoomVehicleRepository
 import com.example.automate.feature.garage.data.SharedPrefsActiveVehicleStore
 import com.example.automate.feature.garage.domain.model.Vehicle
@@ -71,6 +75,18 @@ class AppContainer(private val context: Context) {
     val maintenanceRepository: MaintenanceRepository by lazy {
         RoomMaintenanceRepository(database.maintenanceRecordDao())
     }
+
+    val computeServiceReminders: ComputeServiceRemindersUseCase by lazy {
+        ComputeServiceRemindersUseCase()
+    }
+
+    // --- Витрати ---
+
+    val expenseRepository: ExpenseRepository by lazy {
+        RoomExpenseRepository(database.expenseDao())
+    }
+
+    val summarizeExpenses: SummarizeExpensesUseCase by lazy { SummarizeExpensesUseCase() }
 
     companion object {
         /**

@@ -23,11 +23,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.automate.di.AppContainer
 import com.example.automate.di.diagnosticsViewModelFactory
+import com.example.automate.di.expensesViewModelFactory
 import com.example.automate.di.garageViewModelFactory
 import com.example.automate.di.historyViewModelFactory
 import com.example.automate.di.maintenanceViewModelFactory
 import com.example.automate.feature.diagnostics.presentation.DiagnosticsScreen
 import com.example.automate.feature.diagnostics.presentation.DiagnosticsViewModel
+import com.example.automate.feature.expenses.presentation.ExpenseFormScreen
+import com.example.automate.feature.expenses.presentation.ExpensesScreen
+import com.example.automate.feature.expenses.presentation.ExpensesViewModel
 import com.example.automate.feature.garage.presentation.GarageScreen
 import com.example.automate.feature.garage.presentation.GarageViewModel
 import com.example.automate.feature.garage.presentation.VehicleFormScreen
@@ -146,6 +150,23 @@ fun AutoMateApp(container: AppContainer) {
                 )
             }
 
+            // --- Витрати ---
+            composable(BottomDestination.EXPENSES.route) { entry ->
+                val viewModel = expensesViewModel(entry, container, navController)
+                ExpensesScreen(
+                    viewModel = viewModel,
+                    onAddExpense = { navController.navigate(Routes.EXPENSE_ADD) },
+                    onOpenGarage = { navController.navigate(BottomDestination.GARAGE.route) },
+                )
+            }
+            composable(Routes.EXPENSE_ADD) {
+                val viewModel = expensesGraphViewModel(container, navController)
+                ExpenseFormScreen(
+                    viewModel = viewModel,
+                    onDone = { navController.popBackStack() },
+                )
+            }
+
             // --- Історія діагностик (поверх вкладки діагностики) ---
             composable(Routes.HISTORY) {
                 val viewModel: HistoryViewModel =
@@ -215,4 +236,20 @@ private fun maintenanceGraphViewModel(
 ): MaintenanceViewModel {
     val owner = remember { navController.getBackStackEntry(BottomDestination.MAINTENANCE.route) }
     return viewModel(viewModelStoreOwner = owner, factory = maintenanceViewModelFactory(container))
+}
+
+@Composable
+private fun expensesViewModel(
+    entry: androidx.navigation.NavBackStackEntry,
+    container: AppContainer,
+    navController: androidx.navigation.NavController,
+): ExpensesViewModel = viewModel(factory = expensesViewModelFactory(container))
+
+@Composable
+private fun expensesGraphViewModel(
+    container: AppContainer,
+    navController: androidx.navigation.NavController,
+): ExpensesViewModel {
+    val owner = remember { navController.getBackStackEntry(BottomDestination.EXPENSES.route) }
+    return viewModel(viewModelStoreOwner = owner, factory = expensesViewModelFactory(container))
 }

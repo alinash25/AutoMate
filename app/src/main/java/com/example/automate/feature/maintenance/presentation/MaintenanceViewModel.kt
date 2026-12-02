@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.automate.feature.garage.domain.repository.ActiveVehicleStore
 import com.example.automate.feature.garage.domain.repository.VehicleRepository
 import com.example.automate.feature.garage.domain.model.Vehicle
+import com.example.automate.feature.maintenance.domain.usecase.ComputeServiceRemindersUseCase
+import com.example.automate.feature.maintenance.domain.usecase.ServiceReminder
 import com.example.automate.feature.maintenance.domain.repository.MaintenanceRepository
 import com.example.automate.feature.maintenance.domain.model.MaintenanceDate
 import com.example.automate.feature.maintenance.domain.model.MaintenanceRecord
@@ -28,6 +30,7 @@ sealed interface MaintenanceUiState {
 
     data class Content(
         val vehicle: Vehicle,
+        val reminders: List<ServiceReminder>,
         val records: List<MaintenanceRecord>,
     ) : MaintenanceUiState
 }
@@ -48,13 +51,15 @@ data class MaintenanceFormState(
 
 /**
  * ViewModel журналу обслуговування активного авто. Залежності приходять через
- * конструктор, тому перевіряється без Room.
+ * конструктор, тому перевіряється без Room. Нагадування обчислюються з записів
+ * і пробігу, а не зберігаються: збережене застаріло б з кожним новим пробігом.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MaintenanceViewModel(
     private val repository: MaintenanceRepository,
     private val vehicleRepository: VehicleRepository,
     private val activeVehicleStore: ActiveVehicleStore,
+    private val computeReminders: ComputeServiceRemindersUseCase,
 ) : ViewModel() {
 
     val uiState: StateFlow<MaintenanceUiState> =
@@ -72,6 +77,11 @@ class MaintenanceViewModel(
                         } else {
                             MaintenanceUiState.Content(
                                 vehicle = vehicle,
+                                reminders = computeReminders(
+                                    records = records,
+                                    currentMileageKm = vehicle.mileageKm,
+                                    nowMillis = System.currentTimeMillis(),
+                                ),
                                 records = records,
                             )
                         }
