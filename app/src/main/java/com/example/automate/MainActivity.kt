@@ -3,6 +3,7 @@ package com.example.automate
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +30,7 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         requestLocalNetworkIfNeeded()
         setContent {
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AutoMateScreen() {
     var code by remember { mutableStateOf("") }
@@ -79,14 +82,17 @@ fun AutoMateScreen() {
         }
     }
 
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("AutoMate") }) },
+    ) { padding ->
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("AutoMate", style = MaterialTheme.typography.headlineLarge)
         Text(
             "Діагностика автомобіля за OBD-II кодом",
             style = MaterialTheme.typography.bodyLarge
@@ -145,6 +151,7 @@ fun AutoMateScreen() {
                 onClearClick = { SessionHistoryStore.clear() }
             )
         }
+    }
     }
 }
 
