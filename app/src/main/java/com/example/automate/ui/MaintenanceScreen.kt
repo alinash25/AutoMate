@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,7 +29,6 @@ import com.example.automate.data.local.VehicleEntity
 @Composable
 fun MaintenanceScreen(
     viewModel: MaintenanceViewModel,
-    onBack: () -> Unit,
     onOpenGarage: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -38,12 +39,15 @@ fun MaintenanceScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Обслуговування і ремонти") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } },
             )
         },
         floatingActionButton = {
             if (uiState is MaintenanceUiState.Ready) {
-                ExtendedFloatingActionButton(onClick = { showForm = true }) { Text("Додати запис") }
+                ExtendedFloatingActionButton(
+                    onClick = { showForm = true },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Додати запис") },
+                )
             }
         },
     ) { padding ->

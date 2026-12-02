@@ -4,6 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,7 +22,6 @@ import com.example.automate.data.local.VehicleEntity
 @Composable
 fun GarageScreen(
     viewModel: GarageViewModel,
-    onBack: () -> Unit,
     onAddVehicle: () -> Unit,
     onEditVehicle: (Long) -> Unit,
 ) {
@@ -30,11 +32,14 @@ fun GarageScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Мій гараж") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } },
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAddVehicle) { Text("Додати авто") }
+            ExtendedFloatingActionButton(
+                onClick = onAddVehicle,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Додати авто") },
+            )
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -106,6 +111,11 @@ private fun VehicleRow(
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.DirectionsCar,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 12.dp),
+                )
                 Text(
                     "${vehicle.brand} ${vehicle.model}",
                     style = MaterialTheme.typography.titleMedium,

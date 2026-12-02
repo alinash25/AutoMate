@@ -1,6 +1,23 @@
 package com.example.automate.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -19,6 +36,13 @@ import com.example.automate.ui.HistoryScreen
 import com.example.automate.ui.HistoryViewModel
 import com.example.automate.ui.RecordDetailScreen
 
+/** Розділи нижньої навігації. Нові розділи додаються в наступних лабораторних. */
+enum class BottomDestination(val route: String, val label: String, val icon: ImageVector) {
+    DIAGNOSTICS(Routes.DIAGNOSTICS, "Діагностика", Icons.Filled.Search),
+    GARAGE(Routes.GARAGE, "Гараж", Icons.Filled.DirectionsCar),
+    MAINTENANCE(Routes.MAINTENANCE, "ТО", Icons.Filled.Build),
+}
+
 object Routes {
     const val DIAGNOSTICS = "diagnostics"
     const val HISTORY = "history"
@@ -36,7 +60,38 @@ object Routes {
 fun AutoMateNavHost(application: AutoMateApplication) {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = Routes.DIAGNOSTICS) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    /** Перемикання вкладок без накопичення екранів у стеку. */
+    fun openTab(route: String) = navController.navigate(route) {
+        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (BottomDestination.entries.any { it.route == currentRoute }) {
+                NavigationBar {
+                    BottomDestination.entries.forEach { item ->
+                        NavigationBarItem(
+                            selected = item.route == currentRoute,
+                            onClick = { openTab(item.route) },
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            label = { Text(item.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+    NavHost(
+        navController = navController,
+        startDestination = Routes.DIAGNOSTICS,
+        modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+    ) {
 
         composable(Routes.DIAGNOSTICS) {
             val viewModel: DiagnosticsViewModel = viewModel(
@@ -45,8 +100,7 @@ fun AutoMateNavHost(application: AutoMateApplication) {
             DiagnosticsScreen(
                 viewModel = viewModel,
                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                onOpenGarage = { navController.navigate(Routes.GARAGE) },
-                onOpenMaintenance = { navController.navigate(Routes.MAINTENANCE) },
+                onOpenGarage = { openTab(Routes.GARAGE) },
             )
         }
 
@@ -54,7 +108,6 @@ fun AutoMateNavHost(application: AutoMateApplication) {
             val viewModel: GarageViewModel = viewModel(factory = GarageViewModel.factory(application))
             GarageScreen(
                 viewModel = viewModel,
-                onBack = { navController.popBackStack() },
                 onAddVehicle = { navController.navigate(Routes.VEHICLE_NEW) },
                 onEditVehicle = { id -> navController.navigate(Routes.vehicleEdit(id)) },
             )
@@ -81,8 +134,7 @@ fun AutoMateNavHost(application: AutoMateApplication) {
             val viewModel: MaintenanceViewModel = viewModel(factory = MaintenanceViewModel.factory(application))
             MaintenanceScreen(
                 viewModel = viewModel,
-                onBack = { navController.popBackStack() },
-                onOpenGarage = { navController.navigate(Routes.GARAGE) },
+                onOpenGarage = { openTab(Routes.GARAGE) },
             )
         }
 
@@ -111,5 +163,6 @@ fun AutoMateNavHost(application: AutoMateApplication) {
                 onBack = { navController.popBackStack() }
             )
         }
+    }
     }
 }

@@ -12,24 +12,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.automate.data.local.VehicleEntity
 import com.example.automate.data.toInfo
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnosticsScreen(
     viewModel: DiagnosticsViewModel,
     onOpenHistory: () -> Unit,
     onOpenGarage: () -> Unit,
-    onOpenMaintenance: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    Scaffold(topBar = { TopAppBar(title = { Text("AutoMate") }) }) { padding ->
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("AutoMate", style = MaterialTheme.typography.headlineLarge)
-
         Text(
             "Діагностика автомобіля за OBD-II кодом",
             style = MaterialTheme.typography.bodyLarge
@@ -61,13 +61,6 @@ fun DiagnosticsScreen(
             Text("Історія діагностик")
         }
 
-        OutlinedButton(
-            onClick = onOpenMaintenance,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Обслуговування і ремонти")
-        }
-
         if (state.loading) {
             CircularProgressIndicator()
         }
@@ -84,6 +77,7 @@ fun DiagnosticsScreen(
                 )
             }
         }
+    }
     }
 }
 
