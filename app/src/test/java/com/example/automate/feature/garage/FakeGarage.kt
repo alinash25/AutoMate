@@ -2,7 +2,7 @@ package com.example.automate.feature.garage
 
 import com.example.automate.data.local.VehicleDao
 import com.example.automate.data.local.VehicleEntity
-import com.example.automate.feature.garage.domain.repository.ActiveVehicleIdStore
+import com.example.automate.feature.garage.domain.repository.ActiveVehicleStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,10 +44,13 @@ class FakeVehicleDao : VehicleDao {
 }
 
 /** Вибір активного авто в памʼяті замість SharedPreferences. */
-class InMemoryActiveVehicleStore(initial: Long? = null) : ActiveVehicleIdStore {
+class InMemoryActiveVehicleStore(initial: Long? = null) : ActiveVehicleStore {
     private val _active = MutableStateFlow(initial)
     override val activeVehicleId: StateFlow<Long?> = _active.asStateFlow()
     override fun setActive(vehicleId: Long?) {
         _active.value = vehicleId
+    }
+    override fun clearIfMatches(vehicleId: Long) {
+        if (_active.value == vehicleId) _active.value = null
     }
 }

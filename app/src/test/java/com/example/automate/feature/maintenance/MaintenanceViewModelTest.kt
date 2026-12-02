@@ -2,10 +2,11 @@ package com.example.automate.feature.maintenance
 
 import com.example.automate.feature.garage.FakeVehicleDao
 import com.example.automate.feature.garage.InMemoryActiveVehicleStore
-import com.example.automate.feature.garage.data.RoomGarageRepository
-import com.example.automate.feature.garage.domain.model.VehicleInfo
-import com.example.automate.feature.maintenance.domain.model.MaintenanceKind
+import com.example.automate.feature.garage.data.RoomVehicleRepository
+import com.example.automate.feature.garage.domain.model.FuelType
+import com.example.automate.feature.garage.domain.model.Vehicle
 import com.example.automate.feature.maintenance.domain.model.MaintenanceRecord
+import com.example.automate.feature.maintenance.domain.model.MaintenanceType
 import com.example.automate.feature.maintenance.domain.repository.MaintenanceRepository
 import com.example.automate.feature.maintenance.presentation.MaintenanceUiState
 import com.example.automate.feature.maintenance.presentation.MaintenanceViewModel
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -29,15 +31,24 @@ class FakeMaintenanceRepository : MaintenanceRepository {
     override fun observeForVehicle(vehicleId: Long): Flow<List<MaintenanceRecord>> =
         rows.map { list -> list.filter { it.vehicleId == vehicleId }.sortedByDescending { it.performedAt } }
 
+    override fun observeRecord(id: Long): Flow<MaintenanceRecord?> =
+        rows.map { list -> list.firstOrNull { it.id == id } }
+
     override suspend fun add(record: MaintenanceRecord): Long {
         val id = nextId++
         rows.value = rows.value + record.copy(id = id)
         return id
     }
 
+    override suspend fun update(record: MaintenanceRecord) {
+        rows.value = rows.value.map { if (it.id == record.id) record else it }
+    }
+
     override suspend fun delete(id: Long) {
         rows.value = rows.value.filterNot { it.id == id }
     }
+
+    override suspend fun countForVehicle(vehicleId: Long): Int = rows.value.count { it.vehicleId == vehicleId }
 }
 
 class MaintenanceViewModelTest {
@@ -45,63 +56,87 @@ class MaintenanceViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val garage = RoomGarageRepository(FakeVehicleDao(), InMemoryActiveVehicleStore())
+    private val garage = RoomVehicleRepository(FakeVehicleDao())
+    private val active = InMemoryActiveVehicleStore()
     private val journal = FakeMaintenanceRepository()
 
-    private fun record(vehicleId: Long, at: Long, cost: Double?) = MaintenanceRecord(
-        vehicleId = vehicleId, kind = MaintenanceKind.OIL_CHANGE, performedAt = at,
-        mileageKm = 1000, cost = cost, serviceName = null, note = null,
+    private fun viewModel() = MaintenanceViewModel(journal, garage, active)
+
+    private suspend fun addCar(brand: String, km: Int = 1000): Long = garage.add(
+        Vehicle(
+            brand = brand, model = "X", year = null, mileageKm = km, plate = null, vin = null,
+            fuel = FuelType.PETROL, tankLiters = null, createdAt = 0,
+        )
+    )
+
+    private fun record(vehicleId: Long, at: Long) = MaintenanceRecord(
+        vehicleId = vehicleId, type = MaintenanceType.OIL_CHANGE, performedAt = at,
+        mileageKm = 1000, cost = null, serviceName = null, note = null,
     )
 
     @Test
     fun `without vehicles the journal asks to add a car`() = runTest(mainDispatcherRule.dispatcher) {
-        val vm = MaintenanceViewModel(journal, garage)
+        val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         assertEquals(MaintenanceUiState.NoVehicle, vm.uiState.value)
     }
 
     @Test
-    fun `ready state shows records of active vehicle and their total cost`() = runTest(mainDispatcherRule.dispatcher) {
-        val a = garage.add(VehicleInfo("Mazda", "3", null, 1000))
-        journal.add(record(a, 1, 1500.0))
-        journal.add(record(a, 2, null))
-        journal.add(record(a + 100, 3, 9999.0))
-        val vm = MaintenanceViewModel(journal, garage)
-        backgroundScope.launch { vm.uiState.collect {} }
-        advanceUntilIdle()
-
-        val state = vm.uiState.value as MaintenanceUiState.Ready
-        assertEquals(2, state.records.size)
-        assertEquals(1500.0, state.totalCost, 0.001)
-        assertEquals(2L, state.records.first().performedAt)
-    }
-
-    @Test
     fun `switching active vehicle switches the journal`() = runTest(mainDispatcherRule.dispatcher) {
-        val a = garage.add(VehicleInfo("Mazda", "3", null, 1000))
-        val b = garage.add(VehicleInfo("Skoda", "Octavia", null, 2000))
-        journal.add(record(a, 1, 100.0))
-        val vm = MaintenanceViewModel(journal, garage)
+        val a = addCar("Mazda")
+        val b = addCar("Skoda")
+        journal.add(record(a, 1))
+        active.setActive(a)
+        val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        assertEquals(1, (vm.uiState.value as MaintenanceUiState.Ready).records.size)
+        assertEquals(1, (vm.uiState.value as MaintenanceUiState.Content).records.size)
 
-        garage.setActive(b)
+        active.setActive(b)
         advanceUntilIdle()
-        val state = vm.uiState.value as MaintenanceUiState.Ready
+        val state = vm.uiState.value as MaintenanceUiState.Content
         assertEquals("Skoda", state.vehicle.brand)
         assertTrue(state.records.isEmpty())
     }
 
     @Test
-    fun `add and delete go through the repository`() = runTest(mainDispatcherRule.dispatcher) {
-        val a = garage.add(VehicleInfo("Mazda", "3", null, 1000))
-        val vm = MaintenanceViewModel(journal, garage)
-        vm.add(record(a, 5, 200.0))
+    fun `future date and empty mileage are not saved`() = runTest(mainDispatcherRule.dispatcher) {
+        active.setActive(addCar("Mazda"))
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        assertEquals(1, journal.rows.value.size)
-        vm.delete(journal.rows.value.single().id)
+        vm.startAdding()
+        vm.onDateChange("01.01.2100")
+        vm.onMileageChange("")
+        vm.save()
+        advanceUntilIdle()
+        assertNotNull(vm.form.value.dateError)
+        assertNotNull(vm.form.value.mileageError)
+        assertTrue(journal.rows.value.isEmpty())
+    }
+
+    @Test
+    fun `saved record keeps the entered date and moves mileage forward`() = runTest(mainDispatcherRule.dispatcher) {
+        val id = addCar("Mazda", km = 1000)
+        active.setActive(id)
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.startAdding()
+        vm.onDateChange("15.11.2025")
+        vm.onMileageChange("1500")
+        vm.save()
+        advanceUntilIdle()
+        assertEquals(1500, journal.rows.value.single().mileageKm)
+        assertEquals(1500, garage.find(id)!!.mileageKm)
+    }
+
+    @Test
+    fun `delete goes through the repository`() = runTest(mainDispatcherRule.dispatcher) {
+        val id = journal.add(record(addCar("Mazda"), 1))
+        val vm = viewModel()
+        vm.delete(id)
         advanceUntilIdle()
         assertTrue(journal.rows.value.isEmpty())
     }

@@ -17,7 +17,7 @@ fun diagnosticsViewModelFactory(container: AppContainer): ViewModelProvider.Fact
         initializer {
             DiagnosticsViewModel(
                 analyzeObdCode = container.analyzeObdCodeUseCase,
-                activeVehicle = container.garageRepository.observeActive(),
+                activeVehicle = container.activeVehicle,
             )
         }
     }
@@ -29,12 +29,16 @@ fun historyViewModelFactory(container: AppContainer): ViewModelProvider.Factory 
 
 fun garageViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
-        initializer { GarageViewModel(container.garageRepository) }
+        initializer { GarageViewModel(container.vehicleRepository, container.activeVehicleStore) }
     }
 
 fun maintenanceViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {
-            MaintenanceViewModel(container.maintenanceRepository, container.garageRepository)
+            MaintenanceViewModel(
+                repository = container.maintenanceRepository,
+                vehicleRepository = container.vehicleRepository,
+                activeVehicleStore = container.activeVehicleStore,
+            )
         }
     }

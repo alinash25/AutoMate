@@ -1,110 +1,200 @@
 package com.example.automate.feature.garage.presentation
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.automate.feature.garage.domain.model.FuelKind
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.automate.feature.garage.domain.model.FuelType
 import com.example.automate.feature.garage.domain.model.VehicleField
-import com.example.automate.feature.garage.domain.model.VehicleRules
-import com.example.automate.feature.garage.domain.model.VehicleValidation
+import com.example.automate.ui.components.SectionCard
 
 /**
- * Форма додавання або редагування авто.
+ * Форма додавання і редагування авто.
  *
- * Правила перевірки ті самі, що й у лаб. 3 ([VehicleRules]); пробіг тепер
- * обовʼязковий, додано номерний знак і тип пального.
+ * Обовʼязкові поля це лише марка, модель і пробіг: VIN, держномер та обʼєм бака
+ * потрібні не всім, і вимагати їх означало б не пустити користувача далі через
+ * дані, яких він зараз не має під рукою.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun VehicleFormScreen(
-    vehicleId: Long?,
     viewModel: GarageViewModel,
+    vehicleId: Long?,
     onDone: () -> Unit,
 ) {
-    var brand by rememberSaveable { mutableStateOf("") }
-    var model by rememberSaveable { mutableStateOf("") }
-    var year by rememberSaveable { mutableStateOf("") }
-    var mileage by rememberSaveable { mutableStateOf("") }
-    var plate by rememberSaveable { mutableStateOf("") }
-    var fuel by rememberSaveable { mutableStateOf(FuelKind.PETROL) }
-    var errors by remember { mutableStateOf<Map<VehicleField, String>>(emptyMap()) }
-    var loaded by rememberSaveable { mutableStateOf(vehicleId == null) }
+    val form by viewModel.form.collectAsStateWithLifecycle()
 
+    // Форма наповнюється один раз на відкриття екрана: повторний виклик під час
+    // рекомпозиції затирав би введене користувачем.
     LaunchedEffect(vehicleId) {
-        if (vehicleId != null && !loaded) {
-            viewModel.load(vehicleId)?.let {
-                brand = it.brand
-                model = it.model
-                year = it.year?.toString().orEmpty()
-                mileage = it.mileageKm.toString()
-                plate = it.plate.orEmpty()
-                fuel = it.fuel
-            }
-            loaded = true
+        if (vehicleId == null) viewModel.startAdding() else viewModel.loadForEditing(vehicleId)
+    }
+
+    LaunchedEffect(form.isSaved) {
+        if (form.isSaved) {
+            viewModel.consumeSaved()
+            onDone()
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (vehicleId == null) "Нове авто" else "Редагування авто") },
-                navigationIcon = { TextButton(onClick = onDone) { Text("Скасувати") } },
+                title = { Text(if (form.isEditing) "Редагувати авто" else "Нове авто") },
+                navigationIcon = {
+                    IconButton(onClick = onDone) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Назад",
+                        )
+                    }
+                },
             )
         }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            @Composable
-            fun field(value: String, onChange: (String) -> Unit, label: String, key: VehicleField?, number: Boolean = false) =
+            SectionCard(title = "Автомобіль") {
                 OutlinedTextField(
-                    value = value,
-                    onValueChange = {
-                        onChange(it)
-                        if (key != null) errors = errors - key
-                    },
-                    label = { Text(label) },
+                    value = form.brand,
+                    onValueChange = viewModel::onBrandChange,
+                    label = { Text("Марка") },
+                    placeholder = { Text("Наприклад, Volkswagen") },
                     singleLine = true,
-                    isError = key != null && key in errors,
-                    supportingText = key?.let { k -> errors[k]?.let { { Text(it) } } },
-                    keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+                    isError = form.errors.containsKey(VehicleField.BRAND),
+                    supportingText = form.errors[VehicleField.BRAND]?.let { { Text(it) } },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-            field(brand, { brand = it }, "Марка *", VehicleField.BRAND)
-            field(model, { model = it }, "Модель *", VehicleField.MODEL)
-            field(year, { year = it }, "Рік випуску", VehicleField.YEAR, number = true)
-            field(mileage, { mileage = it }, "Поточний пробіг, км *", VehicleField.MILEAGE, number = true)
-            field(plate, { plate = it }, "Номерний знак", null)
+                OutlinedTextField(
+                    value = form.model,
+                    onValueChange = viewModel::onModelChange,
+                    label = { Text("Модель") },
+                    placeholder = { Text("Наприклад, Passat B7") },
+                    singleLine = true,
+                    isError = form.errors.containsKey(VehicleField.MODEL),
+                    supportingText = form.errors[VehicleField.MODEL]?.let { { Text(it) } },
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-            Text("Пальне", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FuelKind.entries.forEach { kind ->
-                    FilterChip(
-                        selected = fuel == kind,
-                        onClick = { fuel = kind },
-                        label = { Text(kind.label) },
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = form.year,
+                        onValueChange = viewModel::onYearChange,
+                        label = { Text("Рік") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = form.errors.containsKey(VehicleField.YEAR),
+                        supportingText = form.errors[VehicleField.YEAR]?.let { { Text(it) } },
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = form.mileage,
+                        onValueChange = viewModel::onMileageChange,
+                        label = { Text("Пробіг, км") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = form.errors.containsKey(VehicleField.MILEAGE),
+                        supportingText = form.errors[VehicleField.MILEAGE]?.let { { Text(it) } },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
 
-            Button(
-                onClick = {
-                    when (val r = VehicleRules.validate(brand, model, year, mileage, plate, fuel)) {
-                        is VehicleValidation.Valid -> viewModel.save(vehicleId, r.vehicle, onDone)
-                        is VehicleValidation.Invalid -> errors = r.errors
+            SectionCard(title = "Пальне") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FuelType.entries.forEach { fuel ->
+                        FilterChip(
+                            selected = form.fuel == fuel,
+                            onClick = { viewModel.onFuelChange(fuel) },
+                            label = { Text(fuel.label) },
+                        )
                     }
-                },
+                }
+
+                if (form.fuel.consumesLiquidFuel) {
+                    OutlinedTextField(
+                        value = form.tankLiters,
+                        onValueChange = viewModel::onTankChange,
+                        label = { Text("Обʼєм бака, л (необовʼязково)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        isError = form.errors.containsKey(VehicleField.TANK),
+                        supportingText = form.errors[VehicleField.TANK]?.let { { Text(it) } },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            SectionCard(
+                title = "Документи",
+                subtitle = "Необовʼязкові поля, потрібні для власного обліку",
+            ) {
+                OutlinedTextField(
+                    value = form.plate,
+                    onValueChange = viewModel::onPlateChange,
+                    label = { Text("Держномер") },
+                    placeholder = { Text("BC1234AA") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = form.vin,
+                    onValueChange = viewModel::onVinChange,
+                    label = { Text("VIN-код") },
+                    singleLine = true,
+                    supportingText = { Text("17 символів") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Button(
+                onClick = viewModel::save,
+                enabled = !form.isSaving,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Зберегти") }
+            ) {
+                if (form.isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.padding(end = 8.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+                Text(if (form.isEditing) "Зберегти зміни" else "Додати авто")
+            }
         }
     }
 }

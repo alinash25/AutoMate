@@ -10,9 +10,13 @@ import com.example.automate.feature.diagnostics.data.repository.RemoteDiagnostic
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticHistoryWriter
 import com.example.automate.feature.diagnostics.domain.repository.DiagnosticsRepository
 import com.example.automate.feature.diagnostics.domain.usecase.AnalyzeObdCodeUseCase
-import com.example.automate.feature.garage.data.RoomGarageRepository
+import com.example.automate.feature.garage.data.RoomVehicleRepository
 import com.example.automate.feature.garage.data.SharedPrefsActiveVehicleStore
-import com.example.automate.feature.garage.domain.repository.GarageRepository
+import com.example.automate.feature.garage.domain.model.Vehicle
+import com.example.automate.feature.garage.domain.repository.ActiveVehicleStore
+import com.example.automate.feature.garage.domain.repository.VehicleRepository
+import com.example.automate.feature.garage.domain.repository.observeActiveVehicle
+import kotlinx.coroutines.flow.Flow
 import com.example.automate.feature.maintenance.data.RoomMaintenanceRepository
 import com.example.automate.feature.maintenance.domain.repository.MaintenanceRepository
 
@@ -53,8 +57,15 @@ class AppContainer(private val context: Context) {
 
     // --- Гараж і журнал ТО: екрани бачать лише інтерфейси ---
 
-    val garageRepository: GarageRepository by lazy {
-        RoomGarageRepository(database.vehicleDao(), SharedPrefsActiveVehicleStore(context))
+    val vehicleRepository: VehicleRepository by lazy {
+        RoomVehicleRepository(database.vehicleDao())
+    }
+
+    val activeVehicleStore: ActiveVehicleStore by lazy { SharedPrefsActiveVehicleStore(context) }
+
+    /** Активне авто одним потоком: його отримує діагностика. */
+    val activeVehicle: Flow<Vehicle?> by lazy {
+        observeActiveVehicle(vehicleRepository, activeVehicleStore)
     }
 
     val maintenanceRepository: MaintenanceRepository by lazy {

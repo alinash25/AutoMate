@@ -4,7 +4,7 @@ import com.example.automate.feature.diagnostics.data.repository.FakeDiagnosticsR
 import com.example.automate.feature.diagnostics.domain.FakeDiagnosticHistoryWriter
 import com.example.automate.feature.diagnostics.domain.model.VehicleContext
 import com.example.automate.feature.diagnostics.domain.usecase.AnalyzeObdCodeUseCase
-import com.example.automate.feature.garage.domain.model.FuelKind
+import com.example.automate.feature.garage.domain.model.FuelType
 import com.example.automate.feature.garage.domain.model.Vehicle
 import com.example.automate.util.MainDispatcherRule
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +20,7 @@ class ActiveVehicleContextTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val mazda = Vehicle(1, "Mazda", "3", 2015, 120_000, null, FuelKind.PETROL, 0)
+    private val mazda = Vehicle(1, "Mazda", "3", 2015, 120_000, null, null, FuelType.PETROL, null, 0)
 
     @Test
     fun `active vehicle is sent with the request and saved to history`() = runTest(mainDispatcherRule.dispatcher) {

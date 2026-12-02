@@ -1,207 +1,208 @@
 package com.example.automate.feature.maintenance.presentation
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.automate.feature.garage.domain.model.Vehicle
-import com.example.automate.feature.garage.domain.model.formatKm
-import com.example.automate.feature.maintenance.domain.model.MaintenanceField
-import com.example.automate.feature.maintenance.domain.model.MaintenanceKind
 import com.example.automate.feature.maintenance.domain.model.MaintenanceRecord
-import com.example.automate.feature.maintenance.domain.model.MaintenanceRules
-import com.example.automate.feature.maintenance.domain.model.MaintenanceValidation
+import com.example.automate.ui.components.EmptyState
+import com.example.automate.ui.components.LabeledValue
+import com.example.automate.ui.components.SectionCard
+import com.example.automate.ui.formatDate
+import com.example.automate.ui.formatKm
+import com.example.automate.ui.formatMileage
+import com.example.automate.ui.formatMoney
 
+/**
+ * Екран обслуговування: нагадування вгорі, виконані роботи нижче.
+ *
+ * Такий порядок свідомий: водій відкриває цей екран з питанням «що треба
+ * зробити», а не «що я вже зробив». Прострочені роботи завдяки сортуванню в
+ * use case виявляються першими в списку.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MaintenanceScreen(
     viewModel: MaintenanceViewModel,
+    onAddRecord: () -> Unit,
     onOpenGarage: () -> Unit,
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var showForm by rememberSaveable { mutableStateOf(false) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<MaintenanceRecord?>(null) }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Обслуговування і ремонти") },
-            )
-        },
+        topBar = { TopAppBar(title = { Text("Обслуговування") }) },
         floatingActionButton = {
-            if (uiState is MaintenanceUiState.Ready) {
+            if (state is MaintenanceUiState.Content) {
                 ExtendedFloatingActionButton(
-                    onClick = { showForm = true },
+                    onClick = onAddRecord,
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("Додати запис") },
+                    text = { Text("Додати роботу") },
                 )
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (val s = uiState) {
-                MaintenanceUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                MaintenanceUiState.NoVehicle -> Column(
-                    Modifier.align(Alignment.Center).padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            when (val current = state) {
+                MaintenanceUiState.NoVehicle -> EmptyState(
+                    icon = Icons.Filled.DirectionsCar,
+                    title = "Спочатку додайте авто",
+                    description = "Журнал робіт і ремонтів ведеться для конкретного " +
+                        "автомобіля.",
+                    actionLabel = "Відкрити гараж",
+                    onAction = onOpenGarage,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+
+                is MaintenanceUiState.Content -> LazyColumn(
+                    contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        "Журнал ведеться для конкретного авто. Спершу додайте автомобіль у гараж.",
-                        textAlign = TextAlign.Center,
-                    )
-                    Button(onClick = onOpenGarage) { Text("Відкрити гараж") }
-                }
-                is MaintenanceUiState.Ready -> LazyColumn(
-                    contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item { VehicleHeader(s.vehicle, s.records.size, s.totalCost) }
-                    if (s.records.isEmpty()) {
-                        item {
-                            Text(
-                                "Записів ще немає. Додайте першу заміну масла чи ремонт, щоб мати історію обслуговування.",
-                                style = MaterialTheme.typography.bodyMedium,
+                    item {
+                        SectionCard(
+                            title = current.vehicle.displayName,
+                            subtitle = "Поточний пробіг за даними гаража",
+                            icon = Icons.Filled.DirectionsCar,
+                        ) {
+                            LabeledValue(
+                                label = "Пробіг",
+                                value = formatMileage(current.vehicle.mileageKm),
+                                monospace = true,
+                            )
+                            LabeledValue(
+                                label = "Витрачено на обслуговування",
+                                value = formatMoney(current.records.sumOf { it.cost ?: 0.0 }),
                             )
                         }
                     }
-                    items(s.records, key = { it.id }) { record ->
-                        RecordRow(record, onDelete = { pendingDelete = record })
+
+                    item {
+                        Text(
+                            "Виконані роботи",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
+                    }
+
+                    if (current.records.isEmpty()) {
+                        item {
+                            Text(
+                                "Записів ще немає. Додайте першу виконану роботу.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        items(current.records, key = { it.id }) { record ->
+                            RecordRow(
+                                record = record,
+                                onDelete = { pendingDelete = record },
+                            )
+                        }
                     }
                 }
             }
         }
-    }
-
-    val ready = uiState as? MaintenanceUiState.Ready
-    if (showForm && ready != null) {
-        MaintenanceFormDialog(
-            vehicle = ready.vehicle,
-            onDismiss = { showForm = false },
-            onSave = {
-                viewModel.add(it)
-                showForm = false
-            },
-        )
     }
 
     pendingDelete?.let { record ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Видалити запис?") },
-            text = { Text("${record.kind.label} від ${MaintenanceRules.formatDate(record.performedAt)}") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.delete(record.id)
-                    pendingDelete = null
-                }) { Text("Видалити") }
+            text = {
+                Text(
+                    "${record.type.label} на пробігу ${formatKm(record.mileageKm)}."
+                )
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Скасувати") } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.delete(record.id)
+                        pendingDelete = null
+                    }
+                ) { Text("Видалити") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Скасувати") }
+            },
         )
     }
 }
 
 @Composable
-private fun VehicleHeader(vehicle: Vehicle, count: Int, total: Double) {
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("${vehicle.brand} ${vehicle.model}", style = MaterialTheme.typography.titleMedium)
-            Text("Пробіг: ${formatKm(vehicle.mileageKm)} км", style = MaterialTheme.typography.bodyMedium)
-            Text("Записів: $count · витрачено: ${formatMoney(total)}", style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-private fun RecordRow(record: MaintenanceRecord, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(record.kind.label, style = MaterialTheme.typography.titleSmall)
-            Text(
-                "${MaintenanceRules.formatDate(record.performedAt)} · ${formatKm(record.mileageKm)} км" +
-                    (record.cost?.let { " · ${formatMoney(it)}" } ?: ""),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            record.serviceName?.let { Text("СТО: $it", style = MaterialTheme.typography.bodySmall) }
-            record.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            TextButton(onClick = onDelete) { Text("Видалити") }
-        }
-    }
-}
-
-fun formatMoney(value: Double): String = "%,.0f грн".format(value).replace(',', ' ')
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MaintenanceFormDialog(
-    vehicle: Vehicle,
-    onDismiss: () -> Unit,
-    onSave: (MaintenanceRecord) -> Unit,
+private fun RecordRow(
+    record: MaintenanceRecord,
+    onDelete: () -> Unit,
 ) {
-    var kind by rememberSaveable { mutableStateOf(MaintenanceKind.OIL_CHANGE) }
-    var date by rememberSaveable { mutableStateOf(MaintenanceRules.formatDate(System.currentTimeMillis())) }
-    var mileage by rememberSaveable { mutableStateOf(vehicle.mileageKm.toString()) }
-    var cost by rememberSaveable { mutableStateOf("") }
-    var service by rememberSaveable { mutableStateOf("") }
-    var note by rememberSaveable { mutableStateOf("") }
-    var errors by remember { mutableStateOf<Map<MaintenanceField, String>>(emptyMap()) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Новий запис") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MaintenanceKind.entries.forEach { k ->
-                        FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(k.label) })
-                    }
-                }
-                @Composable
-                fun field(value: String, onChange: (String) -> Unit, label: String, key: MaintenanceField?, number: Boolean = false) =
-                    OutlinedTextField(
-                        value = value,
-                        onValueChange = {
-                            onChange(it)
-                            if (key != null) errors = errors - key
-                        },
-                        label = { Text(label) },
-                        singleLine = true,
-                        isError = key != null && key in errors,
-                        supportingText = key?.let { k -> errors[k]?.let { { Text(it) } } },
-                        keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
-                        modifier = Modifier.fillMaxWidth(),
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Build,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(record.type.label, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    listOfNotNull(
+                        formatDate(record.performedAt),
+                        formatKm(record.mileageKm),
+                        record.cost?.let { formatMoney(it) },
+                        record.serviceName,
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                record.note?.takeIf { it.isNotBlank() }?.let { note ->
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                field(date, { date = it }, "Дата (дд.мм.рррр)", MaintenanceField.DATE)
-                field(mileage, { mileage = it }, "Пробіг, км", MaintenanceField.MILEAGE, number = true)
-                field(cost, { cost = it }, "Вартість, грн", MaintenanceField.COST, number = true)
-                field(service, { service = it }, "СТО", null)
-                field(note, { note = it }, "Нотатка", null)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                when (val r = MaintenanceRules.validate(vehicle.id, kind, date, mileage, cost, service, note)) {
-                    is MaintenanceValidation.Valid -> onSave(r.record)
-                    is MaintenanceValidation.Invalid -> errors = r.errors
                 }
-            }) { Text("Зберегти") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Скасувати") } },
-    )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Filled.Delete, contentDescription = "Видалити запис")
+            }
+        }
+        HorizontalDivider()
+    }
 }

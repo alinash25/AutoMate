@@ -12,26 +12,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.automate.feature.diagnostics.domain.model.Diagnosis
 import com.example.automate.feature.diagnostics.domain.model.DiagnosticError
 import com.example.automate.feature.garage.domain.model.Vehicle
+import com.example.automate.ui.formatMileage
 import com.example.automate.ui.severityLabel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnosticsScreen(
     viewModel: DiagnosticsViewModel,
     onOpenHistory: () -> Unit,
     onOpenGarage: () -> Unit,
-    onOpenMaintenance: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    Scaffold(topBar = { TopAppBar(title = { Text("AutoMate") }) }) { padding ->
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("AutoMate", style = MaterialTheme.typography.headlineLarge)
-
         Text(
             "Діагностика автомобіля за OBD-II кодом",
             style = MaterialTheme.typography.bodyLarge
@@ -65,14 +66,6 @@ fun DiagnosticsScreen(
             Text("Історія діагностик")
         }
 
-        OutlinedButton(
-            onClick = onOpenMaintenance,
-            enabled = !state.isLoading,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Обслуговування і ремонти")
-        }
-
         when (val result = state.result) {
             DiagnosticsUiState.Idle -> Unit
 
@@ -86,6 +79,7 @@ fun DiagnosticsScreen(
                 onRetry = viewModel::retry,
             )
         }
+    }
     }
 }
 
@@ -171,7 +165,7 @@ private fun ActiveVehicleCard(vehicle: Vehicle?, onOpenGarage: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Активне авто", style = MaterialTheme.typography.titleSmall)
             Text(
-                vehicle?.label() ?: "Не вибрано. Діагностика буде без урахування авто.",
+                vehicle?.let { "${it.fullName}, ${formatMileage(it.mileageKm)}" } ?: "Не вибрано. Діагностика буде без урахування авто.",
                 style = MaterialTheme.typography.bodyLarge,
             )
             TextButton(onClick = onOpenGarage) {

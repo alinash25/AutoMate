@@ -66,3 +66,43 @@ val ErrorDark = Color(0xFFFFB4AB)
 val ErrorContainerDark = Color(0xFF93000A)
 val OnErrorContainerDark = Color(0xFFFFDAD6)
 
+/*
+ * Кольори рівнів серйозності несправності та статусів обслуговування.
+ *
+ * Задані поза `ColorScheme` свідомо: вони мають фіксований зміст, бо зелений це
+ * «можна їхати», а червоний це «зупинись». Якби вони брались зі схеми,
+ * динамічний колір Android 12+ переозначив би їх кольорами шпалер і сигнал
+ * зник би.
+ */
+val SeverityLow = Color(0xFF1B7A3E)
+val SeverityLowContainer = Color(0xFFB7F2C9)
+val SeverityLowOnContainer = Color(0xFF002110)
+
+val SeverityMedium = Color(0xFF8A5A00)
+val SeverityMediumContainer = Color(0xFFFFDF9B)
+val SeverityMediumOnContainer = Color(0xFF2A1800)
+
+val SeverityHigh = Color(0xFFBA1A1A)
+val SeverityHighContainer = Color(0xFFFFDAD6)
+val SeverityHighOnContainer = Color(0xFF410002)
+
+val SeverityUnknown = Color(0xFF5A6366)
+val SeverityUnknownContainer = Color(0xFFDBE4E6)
+val SeverityUnknownOnContainer = Color(0xFF171D1E)
+
+// Темні варіанти статусних кольорів: контраст на графітовій поверхні
+val SeverityLowDark = Color(0xFF8CD6A6)
+val SeverityLowContainerDark = Color(0xFF00522A)
+val SeverityLowOnContainerDark = Color(0xFFB7F2C9)
+
+val SeverityMediumDark = Color(0xFFEBC26B)
+val SeverityMediumContainerDark = Color(0xFF5D4200)
+val SeverityMediumOnContainerDark = Color(0xFFFFDF9B)
+
+val SeverityHighDark = Color(0xFFFFB4AB)
+val SeverityHighContainerDark = Color(0xFF93000A)
+val SeverityHighOnContainerDark = Color(0xFFFFDAD6)
+
+val SeverityUnknownDark = Color(0xFFBFC8CA)
+val SeverityUnknownContainerDark = Color(0xFF3F484A)
+val SeverityUnknownOnContainerDark = Color(0xFFDDE4E5)

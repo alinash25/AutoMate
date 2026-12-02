@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
@@ -60,6 +62,61 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 /**
+ * Кольори статусів, які не входять до `ColorScheme`.
+ *
+ * Передаються через `CompositionLocal`, тому екрани беруть колір рівня
+ * серйозності з теми, а не визначають його самі. Так зелений і червоний
+ * означають те саме на всіх екранах.
+ */
+data class StatusColors(
+    val low: Color,
+    val lowContainer: Color,
+    val onLowContainer: Color,
+    val medium: Color,
+    val mediumContainer: Color,
+    val onMediumContainer: Color,
+    val high: Color,
+    val highContainer: Color,
+    val onHighContainer: Color,
+    val unknown: Color,
+    val unknownContainer: Color,
+    val onUnknownContainer: Color,
+)
+
+private val LightStatusColors = StatusColors(
+    low = SeverityLow,
+    lowContainer = SeverityLowContainer,
+    onLowContainer = SeverityLowOnContainer,
+    medium = SeverityMedium,
+    mediumContainer = SeverityMediumContainer,
+    onMediumContainer = SeverityMediumOnContainer,
+    high = SeverityHigh,
+    highContainer = SeverityHighContainer,
+    onHighContainer = SeverityHighOnContainer,
+    unknown = SeverityUnknown,
+    unknownContainer = SeverityUnknownContainer,
+    onUnknownContainer = SeverityUnknownOnContainer,
+)
+
+private val DarkStatusColors = StatusColors(
+    low = SeverityLowDark,
+    lowContainer = SeverityLowContainerDark,
+    onLowContainer = SeverityLowOnContainerDark,
+    medium = SeverityMediumDark,
+    mediumContainer = SeverityMediumContainerDark,
+    onMediumContainer = SeverityMediumOnContainerDark,
+    high = SeverityHighDark,
+    highContainer = SeverityHighContainerDark,
+    onHighContainer = SeverityHighOnContainerDark,
+    unknown = SeverityUnknownDark,
+    unknownContainer = SeverityUnknownContainerDark,
+    onUnknownContainer = SeverityUnknownOnContainerDark,
+)
+
+val LocalStatusColors: ProvidableCompositionLocal<StatusColors> =
+    staticCompositionLocalOf { LightStatusColors }
+
+/**
  * Тема застосунку.
  *
  * Динамічного кольору Android 12+ тут немає свідомо. Кольори шпалер користувача
@@ -73,10 +130,16 @@ fun AutoMateTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val statusColors = if (darkTheme) DarkStatusColors else LightStatusColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content,
-    )
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalStatusColors provides statusColors
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = AutoMateShapes,
+            content = content,
+        )
+    }
 }
