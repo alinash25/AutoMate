@@ -27,3 +27,6 @@ backend/**/__pycache__/
 backend/.env
 backend/.pytest_cache/
 *.pyc
+
+.idea/
+.DS_Store
